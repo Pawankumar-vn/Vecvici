@@ -91,7 +91,7 @@ export default function SignUpPage() {
           <div className="space-y-1">
             <h2 className="text-lg font-bold text-foreground tracking-tight">Create account</h2>
             <p className="text-xs text-muted-foreground">
-              Sign up to establish a secure sandbox profile.
+              Sign up to Vecvici.
             </p>
           </div>
         </div>

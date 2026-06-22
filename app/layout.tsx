@@ -6,6 +6,7 @@ import BorderFrame from "@/components/BorderFrame";
 import { Suspense } from "react";
 import { TimerProvider } from "@/components/TimerProvider";
 import LiveFocusActivity from "@/components/LiveFocusActivity";
+import { GoogleAnalytics } from "@next/third-parties/google";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -72,6 +73,7 @@ export default function RootLayout({
           </div>
         </main>
       </body>
+      <GoogleAnalytics gaId="G-56YBYW2CBS" />
     </html>
   );
 }
