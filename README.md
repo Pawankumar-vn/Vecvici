@@ -1,55 +1,108 @@
+# 🎯 Vecvici
+
+> **Refine your focus, Measure execution.** 
+
+Vecvici is a professional, high-performance web workspace designed for deep work. It blends a clean, distraction-free Pomodoro/focus timer with silent peer-to-peer accountability groups, gamified leaderboards, and detailed productivity analytics. 
+
+Built with **Next.js 16**, **Better Auth**, **Drizzle ORM**, and **Supabase PostgreSQL**, Vecvici provides a state-of-the-art framework for maintaining flow state and eliminating distraction.
 
 ---
 
-## 📚 Interactive Documentation Index
-We have created dedicated, step-by-step guides explaining exactly how each technology is configured, why it connects that way, and how the request flows execute under the hood:
+## ⚡ Core Features
 
-*   🔐 **[Better Auth Integration Guide](file:///home/pawan/Documents/Better-auth/docs/better-auth.md)**: Details ibackend `auth.ts`, frontend `auth-client.ts`, route catch-all endpoints, and authentication lifecycle diagrams.
-*   📐 **[Drizzle ORM & Database Schema Guide](file:///home/pawan/Documents/Better-auth/docs/drizzle-orm.md)**: Explains model mappings, cascaded foreign key relations, connection pooling parameters, and CLI commands.
-*   ⚡ **[Next.js App Router Architecture Guide](file:///home/pawan/Documents/Better-auth/docs/nextjs.md)**: Outlines Server Component data-fetching, Client Components boundaries, Server Actions mutations, and Next.js 16 request proxies.
-*   🔌 **[Supabase PostgreSQL & SDK Integration Guide](file:///home/pawan/Documents/Better-auth/docs/supabase.md)**: Documents managed hosting connections (SSL, port 6543), SSR cookies synchronization, and middleware refresh scripts.
+* ⏱️ **Deep Work Focus Blocks**  
+  An interactive, clean Pomodoro focus timer with customized sessions. Tag sessions by project/label (e.g., Development, Design, Research) to log time with precision.
+* 👥 **Silent Accountability Groups**  
+  Create or join focus rooms alongside peers. See live focus status updates of members in real-time, gaining the motivation of group productivity without the distraction of video calls.
+* 📊 **Interactive Analytics Dashboard**  
+  Track your progress with a suite of visual tools:
+  * **Activity Heatmap:** Visual daily density tracking.
+  * **Month Calendar:** High-level view of focus days.
+  * **Project Distribution:** Pie charts detailing where your hours are spent.
+  * **Summary Charts:** Daily/weekly trends to monitor productivity spikes.
+* 🏆 **Gamified Progress & Leaderboards**  
+  Build and protect focus streaks. Gain rank badges and climb the global leaderboard to make deep work a compounding habit.
+* 🔐 **Secure Auth & Settings Client**  
+  Full authentication flow powered by Better Auth, including secure sign-up, sign-in, email verification, password reset, profile customization, and custom username availability checks.
 
 ---
 
-## 📁 Project Structure
-The project folders are placed directly at the root directory level (without any `/src` directory wrapping) for clean access:
+## 🛠️ Technology Stack
+
+* **Framework:** [Next.js 16 (App Router)](https://nextjs.org/) utilizing React Server Components (RSC) and Server Actions for optimal security and performance.
+* **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) with a curated dark-mode glassmorphism theme and custom animations.
+* **Database & ORM:** [Supabase (PostgreSQL)](https://supabase.com/) mapped and managed via [Drizzle ORM](https://orm.drizzle.team/).
+* **Authentication:** [Better Auth](https://www.better-auth.com/) implementing credentials auth, session cookies, password verification, and path interception middleware.
+* **Icons:** [Lucide React](https://lucide.dev/) for cohesive typography and vector iconography.
+
+---
+
+## 📂 Project Structure
+
+The project maintains a flat, src-less directory structure designed for Next.js App Router performance:
 
 ```text
-├── actions/         # Server Actions for DB write operations (notes.ts)
-├── app/             # Next.js pages, layouts, and API routes
-├── components/      # Shared React components (Navbar, SignInForm, NotesManager)
-├── db/              # Drizzle ORM database instance and schemas (schema.ts, index.ts)
-├── docs/            # Educational Markdown guides
-├── drizzle/         # Generated SQL migration scripts
-├── lib/             # Better Auth client and server instances
-├── utils/           # Supabase SDK server/client utilities
-├── proxy.ts         # Next.js 16 Edge-safe route gatekeeper
-├── drizzle.config.ts# Drizzle Kit migration configuration
-└── .env             # Application environment secrets
+├── actions/             # Next.js Server Actions (e.g., profile changes, goal settings)
+├── app/                 # Page routing, layouts, and backend API endpoints
+├── components/          # Reusable UI components (Timer, Navbar, Dashboard widgets)
+├── db/                  # Database connections and Drizzle schema schemas
+├── docs/                # Developer reference guides and schemas
+├── drizzle/             # Generated database SQL migration scripts
+├── lib/                 # Core utility wrappers (Better Auth client/server configurations)
+├── public/              # Public asset folder (favicon, system static files)
+├── scripts/             # Local helper utilities for seeding database or debugging queries
+├── proxy.ts             # Next.js Edge-safe route gatekeeper and access control
+├── drizzle.config.ts    # Drizzle Kit migration configuration
+└── .env.example         # Blank template for project environment secrets
 ```
 
 ---
 
 ## 🚀 Getting Started
 
-### 1. Configure Secrets
-Open your **[.env](file:///home/pawan/Documents/Better-auth/.env)** file and ensure the database password and client keys are correct:
-```env
-DATABASE_URL="postgresql://postgres:your-db-password@db.avuwasutrbfosacjruqa.supabase.co:6543/postgres?sslmode=require"
-NEXT_PUBLIC_SUPABASE_URL="https://avuwasutrbfosacjruqa.supabase.co"
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="sb_publishable_xT-oHwdZOrPvTG6eaDCslw_wD0bws4x"
-BETTER_AUTH_SECRET="your-32-char-random-secret"
-```
+### 1. Prerequisites
+Ensure you have [Node.js](https://nodejs.org/) (v20+ recommended) and a running [Supabase PostgreSQL](https://supabase.com/) database.
 
-### 2. Push Tables to Database
-Synchronize Drizzle schemas with your Supabase PostgreSQL database:
+### 2. Configure Environment Variables
+Copy `.env.example` to create your local environment file:
 ```bash
+cp .env.example .env
+```
+Populate the variables in your new `.env` file:
+* **DATABASE_URL:** Your Supabase connection string (`postgresql://postgres:...`).
+* **BETTER_AUTH_SECRET:** A random 32-character security key (generated using `openssl rand -base64 32`).
+* **BETTER_AUTH_URL:** Your local hosting URL (`http://localhost:3000`).
+* **NEXT_PUBLIC_APP_URL:** Public application client URL (`http://localhost:3000`).
+
+### 3. Setup the Database Schema
+Synchronize your Drizzle schemas with your Supabase database:
+```bash
+# Push schema structure directly
 npm run db:push
+
+# Generate migrations (if tracking versions)
+npm run db:generate
+
+# Execute migrations
+npm run db:migrate
 ```
 
-### 3. Run Local Server
-Start the development server:
+### 4. Seed Seed Data (Optional)
+If you want to view a populated dashboard and see focus logs immediately, run the database seeder:
+```bash
+npx tsx scripts/scratch-seed-sessions.ts
+```
+
+### 5. Run the Application
+Fire up the local Turbopack development server:
 ```bash
 npm run dev
 ```
 Open **[http://localhost:3000](http://localhost:3000)** in your browser!
+
+---
+
+## 🔒 Security Best Practices
+* **No committed secrets:** The `.env` file is excluded from git in `.gitignore`.
+* **Database Access:** Database calls are locked inside Server Components and Server Actions. API tokens never leak to client bundles.
+* **Route Interception:** Route gating is run at the edge level using `proxy.ts`, redirecting unauthenticated traffic instantly before pages render.
