@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Getting Started
+---
 
-First, run the development server:
+## 📚 Interactive Documentation Index
+We have created dedicated, step-by-step guides explaining exactly how each technology is configured, why it connects that way, and how the request flows execute under the hood:
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+*   🔐 **[Better Auth Integration Guide](file:///home/pawan/Documents/Better-auth/docs/better-auth.md)**: Details ibackend `auth.ts`, frontend `auth-client.ts`, route catch-all endpoints, and authentication lifecycle diagrams.
+*   📐 **[Drizzle ORM & Database Schema Guide](file:///home/pawan/Documents/Better-auth/docs/drizzle-orm.md)**: Explains model mappings, cascaded foreign key relations, connection pooling parameters, and CLI commands.
+*   ⚡ **[Next.js App Router Architecture Guide](file:///home/pawan/Documents/Better-auth/docs/nextjs.md)**: Outlines Server Component data-fetching, Client Components boundaries, Server Actions mutations, and Next.js 16 request proxies.
+*   🔌 **[Supabase PostgreSQL & SDK Integration Guide](file:///home/pawan/Documents/Better-auth/docs/supabase.md)**: Documents managed hosting connections (SSL, port 6543), SSR cookies synchronization, and middleware refresh scripts.
+
+---
+
+## 📁 Project Structure
+The project folders are placed directly at the root directory level (without any `/src` directory wrapping) for clean access:
+
+```text
+├── actions/         # Server Actions for DB write operations (notes.ts)
+├── app/             # Next.js pages, layouts, and API routes
+├── components/      # Shared React components (Navbar, SignInForm, NotesManager)
+├── db/              # Drizzle ORM database instance and schemas (schema.ts, index.ts)
+├── docs/            # Educational Markdown guides
+├── drizzle/         # Generated SQL migration scripts
+├── lib/             # Better Auth client and server instances
+├── utils/           # Supabase SDK server/client utilities
+├── proxy.ts         # Next.js 16 Edge-safe route gatekeeper
+├── drizzle.config.ts# Drizzle Kit migration configuration
+└── .env             # Application environment secrets
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 🚀 Getting Started
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 1. Configure Secrets
+Open your **[.env](file:///home/pawan/Documents/Better-auth/.env)** file and ensure the database password and client keys are correct:
+```env
+DATABASE_URL="postgresql://postgres:your-db-password@db.avuwasutrbfosacjruqa.supabase.co:6543/postgres?sslmode=require"
+NEXT_PUBLIC_SUPABASE_URL="https://avuwasutrbfosacjruqa.supabase.co"
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="sb_publishable_xT-oHwdZOrPvTG6eaDCslw_wD0bws4x"
+BETTER_AUTH_SECRET="your-32-char-random-secret"
+```
 
-## Learn More
+### 2. Push Tables to Database
+Synchronize Drizzle schemas with your Supabase PostgreSQL database:
+```bash
+npm run db:push
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 3. Run Local Server
+Start the development server:
+```bash
+npm run dev
+```
+Open **[http://localhost:3000](http://localhost:3000)** in your browser!

@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  cacheComponents: true,
+  experimental: {
+    instantNavigationDevToolsToggle: false,
+    preloadEntriesOnStart: false,
+    turbopackFileSystemCacheForDev: true,
+  },
 };
 
 export default nextConfig;
