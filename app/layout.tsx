@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
@@ -139,6 +140,7 @@ export default function RootLayout({
             </TimerProvider>
           </div>
         </main>
+        <Analytics />
       </body>
       <GoogleAnalytics gaId="G-56YBYW2CBS" />
     </html>
