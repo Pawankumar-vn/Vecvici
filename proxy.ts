@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 
 export function proxy(request: NextRequest) {
   const sessionCookieName = "better-auth.session_token";
-  const secureSessionCookieName = "__secure-better-auth.session_token";
+  const secureSessionCookieName = "__Secure-better-auth.session_token";
   
   const sessionToken = 
     request.cookies.get(sessionCookieName)?.value || 

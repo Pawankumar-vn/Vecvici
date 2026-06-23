@@ -95,6 +95,7 @@ export const auth = betterAuth({
   // Enhanced cookie security
   advanced: {
     useSecureCookies: process.env.NODE_ENV === "production",
+    trustedProxyHeaders: true,
   },
 
   plugins: [
@@ -141,7 +142,9 @@ export const auth = betterAuth({
 
   // Environment secrets
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: process.env.BETTER_AUTH_URL && !process.env.BETTER_AUTH_URL.includes("localhost")
+    ? process.env.BETTER_AUTH_URL
+    : (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000"),
 });
 
 // Infer type definitions for server usage
