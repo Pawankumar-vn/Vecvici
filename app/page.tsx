@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import PomodoroShowcase from "@/components/HeroComponent";
 import { 
@@ -15,11 +16,43 @@ import {
   User
 } from "lucide-react";
 
-export const unstable_instant = { prefetch: "static" };
+export const metadata: Metadata = {
+  title: "Vecvici - Focus Timer, Pomodoro Timer & Deep Work Tracker",
+  description: "Track focus sessions, deep work hours, pomodoro cycles, productivity streaks, and study time. Built for students, developers, and professionals who want to stay focused.",
+  alternates: {
+    canonical: "https://vecvici.vercel.app",
+  },
+};
 
 export default function HomePage() {
   return (
     <div className="w-full flex flex-col gap-24 sm:gap-32 md:gap-40 select-none pb-24">
+      {/* STRUCTURED DATA JSON-LD */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": "Vecvici",
+            "url": "https://vecvici.vercel.app",
+            "description": "A professional workspace to track and analyse focus sessions, manage study streaks, compete on leaderboard metrics, and eliminate distractions using integrated timers.",
+            "applicationCategory": "ProductivityApplication",
+            "operatingSystem": "All",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "Deep work timers with tags",
+              "Passive accountability co-working groups",
+              "Streak tracker & weekly focus leaderboards",
+              "Detailed session analytics & heatmap tracking"
+            ]
+          })
+        }}
+      />
       
       {/* HERO SECTION (Unchanged) */}
       <div className="relative w-full flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-16 py-8 md:py-16">

@@ -50,7 +50,7 @@ export default function LiveFocusActivity() {
     setMounted(true);
 
     // Get or create unique client seed
-    let seedStr = localStorage.getItem(LOCAL_STORAGE_KEY_SEED);
+    const seedStr = localStorage.getItem(LOCAL_STORAGE_KEY_SEED);
     let clientSeed = 0.5;
     if (!seedStr) {
       clientSeed = Math.random();
@@ -107,8 +107,8 @@ export default function LiveFocusActivity() {
       const now = new Date();
       const nowTime = now.getTime();
 
-      let lastTS = cachedTSStr ? parseInt(cachedTSStr, 10) : 0;
-      let lastCount = cachedCountStr ? parseInt(cachedCountStr, 10) : count;
+      const lastTS = cachedTSStr ? parseInt(cachedTSStr, 10) : 0;
+      const lastCount = cachedCountStr ? parseInt(cachedCountStr, 10) : count;
 
       if (nowTime - lastTS >= 5 * 60 * 1000) {
         // Time to update!

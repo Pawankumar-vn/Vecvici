@@ -103,8 +103,8 @@ export const auth = betterAuth({
       sendVerificationOnSignUp: true,
       async sendVerificationOTP({ email, otp, type }) {
         if (type === "email-verification") {
-          const subject = "Verify your email address — SecureSandbox";
-          const text = `Hi,\n\nYour email verification code is: ${otp}\n\nIt expires in 5 minutes.\n\n— SecureSandbox`;
+          const subject = "Verify your email address — Vecvici";
+          const text = `Hi,\n\nYour email verification code is: ${otp}\n\nIt expires in 5 minutes.\n\n— Vecvici`;
           const html = `
             <div style="font-family: sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; border: 1px solid #2a2a2e; border-radius: 8px; background-color: #1c1c1f; color: #f5f5f5;">
               <h2 style="color: #34d399; margin-bottom: 16px; font-size: 20px; font-weight: bold;">Verify your email address</h2>

@@ -7,6 +7,15 @@ import { and, eq, gte, sql, desc } from "drizzle-orm";
 import { Trophy } from "lucide-react";
 import Leaderboard from "@/components/Leaderboard";
 import InfoButton from "@/components/InfoButton";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Leaderboard",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export const unstable_instant = false;
 
@@ -44,26 +53,16 @@ export default async function LeaderboardPage() {
     .orderBy(desc(sql`coalesce(sum(${focusSession.durationSec}), 0)`))
     .limit(50);
 
-  // Ensure current user is in the list (even if they have 0 hours)
+  // Ensure current user is in the list (even if they have 0 hours) using session user data to save a DB query
   const isCurrentUserInList = activeUsers.some((u) => u.id === session.user.id);
   if (!isCurrentUserInList) {
-    const currUser = await db
-      .select({
-        id: user.id,
-        name: user.name,
-        username: user.username,
-        email: user.email,
-      })
-      .from(user)
-      .where(eq(user.id, session.user.id))
-      .limit(1);
-    
-    if (currUser.length > 0) {
-      activeUsers.push({
-        ...currUser[0],
-        monthlySec: 0,
-      });
-    }
+    activeUsers.push({
+      id: session.user.id,
+      name: session.user.name,
+      username: session.user.username || session.user.name,
+      email: session.user.email,
+      monthlySec: 0,
+    });
   }
 
   return (

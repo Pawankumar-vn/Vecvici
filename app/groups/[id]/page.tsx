@@ -4,6 +4,15 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import GroupDetailClient from "./GroupDetailClient";
 import { Loader2 } from "lucide-react";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Group Workspace",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export const unstable_instant = false;
 

@@ -11,6 +11,15 @@ import { eq, and, gte, sql } from "drizzle-orm";
 import SettingsClient from "@/components/SettingsClient";
 import { ensureGoalAndStreak } from "@/lib/user";
 import { getStartOfPeriodInUTC } from "@/lib/timezone";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Profile & Focus Preferences",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export const unstable_instant = false;
 

@@ -1,5 +1,14 @@
 import ResetPasswordClient from "@/components/ResetPasswordClient";
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Reset Password",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export const unstable_instant = false;
 

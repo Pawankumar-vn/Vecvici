@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
@@ -18,14 +18,78 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#111113",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
+
 export const metadata: Metadata = {
-  title: "Vecvici - Refine your Focus",
-  description: "A professional workspace to track and analyse your focus sessions",
+  metadataBase: new URL("https://vecvici.vercel.app"),
+  title: {
+    default: "Vecvici - Professional Focus Timer & Productivity Workspace",
+    template: "%s | Vecvici - Focus Workspace",
+  },
+  description: "Eliminate distractions and refine your focus with Vecvici. Track deep work focus sessions, analyze productivity metrics, build streaks, and work with quiet accountability.",
+  applicationName: "Vecvici",
+  authors: [{ name: "Vecvici Team" }],
+  generator: "Next.js",
+  referrer: "origin-when-cross-origin",
+  creator: "Vecvici",
+  publisher: "Vecvici",
+  keywords: [
+    "focus timer",
+    "pomodoro timer",
+    "study timer",
+    "deep work",
+    "focus sessions",
+    "productivity tracker",
+    "study streak",
+    "silent productivity",
+    "productivity telemetry",
+    "time blocking"
+  ],
   icons: {
     icon: "/favicon.ico",
+    apple: "/favicon.ico",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "https://vecvici.vercel.app",
+    title: "Vecvici - Professional Focus Timer & Productivity Workspace",
+    description: "Eliminate distractions and refine your focus with Vecvici. Track deep work focus sessions, analyze productivity metrics, build streaks, and work with quiet accountability.",
+    siteName: "Vecvici",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Vecvici - Refine your Focus, Measure execution",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Vecvici - Professional Focus Timer & Productivity Workspace",
+    description: "Eliminate distractions and refine your focus with Vecvici. Track deep work focus sessions, analyze productivity metrics, build streaks, and work with quiet accountability.",
+    creator: "@vecvici",
+    images: ["/og-image.png"],
   },
   verification: {
     google: "xEsrA1VUu53zJnxYu6syMKY0HChmTFq4sCm6YyLpESY",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
 };
 

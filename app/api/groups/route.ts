@@ -123,7 +123,27 @@ export async function POST(req: Request) {
     }
 
     const groupId = crypto.randomUUID();
-    const inviteCode = generateInviteCode();
+    let inviteCode = "";
+    let codeIsUnique = false;
+    let retries = 0;
+
+    while (!codeIsUnique && retries < 5) {
+      inviteCode = generateInviteCode();
+      const existing = await db
+        .select()
+        .from(focusGroup)
+        .where(eq(focusGroup.inviteCode, inviteCode))
+        .limit(1);
+
+      if (existing.length === 0) {
+        codeIsUnique = true;
+      }
+      retries++;
+    }
+
+    if (!codeIsUnique) {
+      return NextResponse.json({ error: "Failed to generate unique invite code. Please try again." }, { status: 500 });
+    }
 
     const newGroup = {
       id: groupId,

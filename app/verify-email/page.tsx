@@ -1,4 +1,13 @@
 import VerifyEmailForm from "@/components/VerifyEmailForm";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Verify Email",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export const unstable_instant = false;
 

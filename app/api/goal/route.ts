@@ -81,36 +81,30 @@ export async function PATCH(req: Request) {
       console.error("Failed to sync user goal and streak in PATCH /api/goal:", err);
     }
 
-    const existing = await db
-      .select()
-      .from(goal)
-      .where(eq(goal.userId, userId))
-      .limit(1);
+    const updateData: Record<string, any> = { updatedAt: new Date() };
+    if (hpDay !== undefined) updateData.hoursPerDay = hpDay;
+    if (hpWeek !== undefined) updateData.hoursPerWeek = hpWeek;
+    if (hpMonth !== undefined) updateData.hoursPerMonth = hpMonth;
 
-    if (existing.length === 0) {
-      const newGoal = {
-        id: crypto.randomUUID(),
-        userId,
-        hoursPerDay: hpDay ?? 2,
-        hoursPerWeek: hpWeek ?? 15,
-        hoursPerMonth: hpMonth ?? 60,
-        updatedAt: new Date(),
-      };
-      await db.insert(goal).values(newGoal);
-      return NextResponse.json(newGoal);
-    } else {
-      const updateData: Record<string, any> = { updatedAt: new Date() };
-      if (hpDay !== undefined) updateData.hoursPerDay = hpDay;
-      if (hpWeek !== undefined) updateData.hoursPerWeek = hpWeek;
-      if (hpMonth !== undefined) updateData.hoursPerMonth = hpMonth;
+    const newGoal = {
+      id: crypto.randomUUID(),
+      userId,
+      hoursPerDay: hpDay ?? 2,
+      hoursPerWeek: hpWeek ?? 15,
+      hoursPerMonth: hpMonth ?? 60,
+      updatedAt: new Date(),
+    };
 
-      await db
-        .update(goal)
-        .set(updateData)
-        .where(eq(goal.userId, userId));
+    const result = await db
+      .insert(goal)
+      .values(newGoal)
+      .onConflictDoUpdate({
+        target: goal.userId,
+        set: updateData,
+      })
+      .returning();
 
-      return NextResponse.json({ ...existing[0], ...updateData });
-    }
+    return NextResponse.json(result[0]);
   } catch (error) {
     console.error("PATCH /api/goal error:", error);
     return NextResponse.json(

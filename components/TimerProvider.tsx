@@ -379,7 +379,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(timer);
   }, [isRunning, focusTime, logSession, resetTimer]);
 
-  // Synchronize active focusing state with DB
+  // Synchronize active focusing state with DB with a 500ms debounce to prevent database update spamming
   useEffect(() => {
     if (!session) return;
     const updateTimerStatus = async (focusing: boolean) => {
@@ -394,7 +394,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    updateTimerStatus(isRunning);
+    const debounceTimer = setTimeout(() => {
+      updateTimerStatus(isRunning);
+    }, 500);
 
     const handleBeforeUnload = () => {
       if (isRunning) {
@@ -409,6 +411,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
 
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => {
+      clearTimeout(debounceTimer);
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, [isRunning, session]);

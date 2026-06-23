@@ -7,7 +7,7 @@ const resend = process.env.RESEND_API_KEY
 const FROM_EMAIL =
   process.env.RESEND_FROM_EMAIL || "noreply@yourdomain.com";
 
-const APP_NAME = "SecureSandbox";
+const APP_NAME = "Vecvici";
 
 interface SendEmailOptions {
   to: string;
