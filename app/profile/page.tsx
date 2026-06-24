@@ -7,7 +7,7 @@ import {
   streak as streakTable, 
   focusSession as focusSessionTable 
 } from "@/db/schema";
-import { eq, and, gte, sql } from "drizzle-orm";
+import { eq, gte, sql } from "drizzle-orm";
 import SettingsClient from "@/components/SettingsClient";
 import { ensureGoalAndStreak } from "@/lib/user";
 import { getStartOfPeriodInUTC } from "@/lib/timezone";
@@ -24,10 +24,14 @@ export const metadata: Metadata = {
 export const unstable_instant = false;
 
 export default async function ProfilePage() {
+  const pageStart = performance.now();
+
   // Retrieve the session on the server side
+  const sessionStart = performance.now();
   const session = await auth.api.getSession({
     headers: await headers(),
   });
+  const sessionEnd = performance.now();
 
   // Redirect if not logged in
   if (!session) {
@@ -40,52 +44,14 @@ export default async function ProfilePage() {
   }
 
   const userId = session.user.id;
-
-  // 1. Ensure goal and streak exist in DB
-  try {
-    await ensureGoalAndStreak(userId);
-  } catch (err) {
-    console.error("Failed to initialize user goal and streak in profile:", err);
-  }
-
-  // 2. Fetch provider accounts
-  const accounts = await db
-    .select()
-    .from(accountTable)
-    .where(eq(accountTable.userId, userId));
-
-  const providers = accounts.map((acc) => acc.providerId);
-
-  // 4. Fetch streaks
-  const streakRes = await db
-    .select()
-    .from(streakTable)
-    .where(eq(streakTable.userId, userId))
-    .limit(1);
-  const userStreak = streakRes[0] || { currentStreak: 0, longestStreak: 0, freezeCount: 1, freezeUsedThisMonth: false };
-
-  // 5. Fetch focus session stats
   const userTimezone = session.user.timezone || "UTC";
   const todayStart = getStartOfPeriodInUTC("day", userTimezone);
   const weekStart = getStartOfPeriodInUTC("week", userTimezone);
   const monthStart = getStartOfPeriodInUTC("month", userTimezone);
 
+  const dbStart = performance.now();
 
-  const [todaySessions, weekSessions, monthSessions, allSessions] = await Promise.all([
-    db.select().from(focusSessionTable).where(and(eq(focusSessionTable.userId, userId), gte(focusSessionTable.completedAt, todayStart))),
-    db.select().from(focusSessionTable).where(and(eq(focusSessionTable.userId, userId), gte(focusSessionTable.completedAt, weekStart))),
-    db.select().from(focusSessionTable).where(and(eq(focusSessionTable.userId, userId), gte(focusSessionTable.completedAt, monthStart))),
-    db.select().from(focusSessionTable).where(eq(focusSessionTable.userId, userId)),
-  ]);
-
-  const todayHours = parseFloat((todaySessions.reduce((acc, s) => acc + s.durationSec, 0) / 3600).toFixed(1));
-  const weekHours = parseFloat((weekSessions.reduce((acc, s) => acc + s.durationSec, 0) / 3600).toFixed(1));
-  const monthHours = parseFloat((monthSessions.reduce((acc, s) => acc + s.durationSec, 0) / 3600).toFixed(1));
-  const lifetimeHours = parseFloat((allSessions.reduce((acc, s) => acc + s.durationSec, 0) / 3600).toFixed(1));
-
-  // 6. Leaderboard rank calculation (Dynamic calculation using DB aggregates)
-  const userMonthlySec = monthSessions.reduce((acc, s) => acc + s.durationSec, 0);
-
+  // 1. Leaderboard subquery schema for user comparison
   const userMonthlyAggregates = db
     .select({
       userId: focusSessionTable.userId,
@@ -96,15 +62,59 @@ export default async function ProfilePage() {
     .groupBy(focusSessionTable.userId)
     .as("uma");
 
-  const aheadUsers = await db
-    .select({
-      count: sql<number>`count(*)::int`,
-    })
-    .from(userMonthlyAggregates)
-    .where(sql`${userMonthlyAggregates.totalSec} > ${userMonthlySec}`);
+  // Run all database calls concurrently to reduce round-trip latencies
+  const [_, accounts, streakRes, sessionStatsRes, aheadUsers] = await Promise.all([
+    ensureGoalAndStreak(userId),
+    db
+      .select()
+      .from(accountTable)
+      .where(eq(accountTable.userId, userId)),
+    db
+      .select()
+      .from(streakTable)
+      .where(eq(streakTable.userId, userId))
+      .limit(1),
+    db
+      .select({
+        todaySec: sql<number>`coalesce(sum(case when completed_at >= ${todayStart.toISOString()} then duration_sec else 0 end), 0)::int`,
+        weekSec: sql<number>`coalesce(sum(case when completed_at >= ${weekStart.toISOString()} then duration_sec else 0 end), 0)::int`,
+        monthSec: sql<number>`coalesce(sum(case when completed_at >= ${monthStart.toISOString()} then duration_sec else 0 end), 0)::int`,
+        lifetimeSec: sql<number>`coalesce(sum(duration_sec), 0)::int`,
+      })
+      .from(focusSessionTable)
+      .where(eq(focusSessionTable.userId, userId)),
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+      })
+      .from(userMonthlyAggregates)
+      .where(
+        sql`total_sec > (
+          SELECT coalesce(sum(duration_sec), 0)
+          FROM focus_session
+          WHERE user_id = ${userId} AND completed_at >= ${monthStart.toISOString()}
+        )`
+      ),
+  ]);
+
+  const dbEnd = performance.now();
+
+  const providers = accounts.map((acc) => acc.providerId);
+  const userStreak = streakRes[0] || {
+    currentStreak: 0,
+    longestStreak: 0,
+    freezeCount: 1,
+    freezeUsedThisMonth: false,
+  };
+
+  const stats = sessionStatsRes[0] || { todaySec: 0, weekSec: 0, monthSec: 0, lifetimeSec: 0 };
+  const todayHours = parseFloat((stats.todaySec / 3600).toFixed(1));
+  const weekHours = parseFloat((stats.weekSec / 3600).toFixed(1));
+  const monthHours = parseFloat((stats.monthSec / 3600).toFixed(1));
+  const lifetimeHours = parseFloat((stats.lifetimeSec / 3600).toFixed(1));
 
   const leaderboardRank = (aheadUsers[0]?.count || 0) + 1;
-  const isGrandmaster = leaderboardRank <= 10 && userMonthlySec > 0;
+  const isGrandmaster = leaderboardRank <= 10 && stats.monthSec > 0;
 
   const profileStats = {
     todayHours,
@@ -121,6 +131,13 @@ export default async function ProfilePage() {
     isGrandmaster,
   };
 
+  const pageEnd = performance.now();
+  console.log(
+    `[PROFILE PAGE PERF] Session retrieve: ${(sessionEnd - sessionStart).toFixed(1)}ms | ` +
+    `DB Queries concurrent run: ${(dbEnd - dbStart).toFixed(1)}ms | ` +
+    `Total server execution: ${(pageEnd - pageStart).toFixed(1)}ms`
+  );
+
   return (
     <SettingsClient 
       userSession={session} 
@@ -129,3 +146,4 @@ export default async function ProfilePage() {
     />
   );
 }
+

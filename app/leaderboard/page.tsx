@@ -20,38 +20,46 @@ export const metadata: Metadata = {
 export const unstable_instant = false;
 
 export default async function LeaderboardPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
+  const pageStart = performance.now();
+
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const currentMonthName = now.toLocaleString("default", {
+    month: "long",
+    year: "numeric",
   });
+
+  // Fetch the session and the monthly leaderboard aggregates concurrently to save a DB round-trip
+  const dbStart = performance.now();
+  const [session, activeUsers] = await Promise.all([
+    auth.api.getSession({
+      headers: await headers(),
+    }),
+    db
+      .select({
+        id: user.id,
+        name: user.name,
+        username: user.username,
+        email: user.email,
+        monthlySec: sql<number>`coalesce(sum(${focusSession.durationSec}), 0)::int`,
+      })
+      .from(user)
+      .innerJoin(
+        focusSession,
+        and(
+          eq(focusSession.userId, user.id),
+          gte(focusSession.completedAt, startOfMonth)
+        )
+      )
+      .groupBy(user.id)
+      .orderBy(desc(sql`coalesce(sum(${focusSession.durationSec}), 0)`))
+      .limit(50),
+  ]);
+  const dbEnd = performance.now();
 
   if (!session) {
     redirect("/signin");
   }
-
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const currentMonthName = now.toLocaleString("default", { month: "long", year: "numeric" });
-
-  // Fetch active users in the current month
-  const activeUsers = await db
-    .select({
-      id: user.id,
-      name: user.name,
-      username: user.username,
-      email: user.email,
-      monthlySec: sql<number>`coalesce(sum(${focusSession.durationSec}), 0)::int`,
-    })
-    .from(user)
-    .innerJoin(
-      focusSession,
-      and(
-        eq(focusSession.userId, user.id),
-        gte(focusSession.completedAt, startOfMonth)
-      )
-    )
-    .groupBy(user.id)
-    .orderBy(desc(sql`coalesce(sum(${focusSession.durationSec}), 0)`))
-    .limit(50);
 
   // Ensure current user is in the list (even if they have 0 hours) using session user data to save a DB query
   const isCurrentUserInList = activeUsers.some((u) => u.id === session.user.id);
@@ -64,6 +72,12 @@ export default async function LeaderboardPage() {
       monthlySec: 0,
     });
   }
+
+  const pageEnd = performance.now();
+  console.log(
+    `[LEADERBOARD PAGE PERF] Session check + DB aggregation concurrent run: ${(dbEnd - dbStart).toFixed(1)}ms | ` +
+    `Total server execution: ${(pageEnd - pageStart).toFixed(1)}ms`
+  );
 
   return (
     <div className="relative flex-grow py-8 px-4 select-none bg-background">

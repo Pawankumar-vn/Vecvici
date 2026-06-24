@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
-import { focusSession, streak, user as userTable } from "@/db/schema";
-import { eq, gte, sum, count, and, sql } from "drizzle-orm";
+import { focusSession, streak } from "@/db/schema";
+import { eq, gte, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { ensureGoalAndStreak } from "@/lib/user";
@@ -23,98 +23,17 @@ export async function GET() {
 
   const userId = session.user.id;
 
-  try {
-    await ensureGoalAndStreak(userId);
-  } catch (err) {
-    console.error("Failed to sync user goal and streak in GET /api/analytics:", err);
-  }
-
-  let userTimezone = "UTC";
-  try {
-    const userRes = await db
-      .select({ timezone: userTable.timezone })
-      .from(userTable)
-      .where(eq(userTable.id, userId))
-      .limit(1);
-    if (userRes.length > 0) {
-      userTimezone = userRes[0].timezone;
-    }
-  } catch (err) {
-    console.error("Failed to fetch user timezone in GET /api/analytics:", err);
-  }
-
-  const todayStart = getStartOfPeriodInUTC("day", userTimezone);
-  const weekStart = getStartOfPeriodInUTC("week", userTimezone);
-  const monthStart = getStartOfPeriodInUTC("month", userTimezone);
-
+  const pageStart = performance.now();
 
   try {
-    const [todayRes, weekRes, monthRes, allRes, streakRes] = await Promise.all([
-      db
-        .select({
-          totalSec: sum(focusSession.durationSec),
-          count: count(focusSession.id),
-        })
-        .from(focusSession)
-        .where(
-          and(
-            eq(focusSession.userId, userId),
-            gte(focusSession.completedAt, todayStart)
-          )
-        ),
-      db
-        .select({
-          totalSec: sum(focusSession.durationSec),
-          count: count(focusSession.id),
-        })
-        .from(focusSession)
-        .where(
-          and(
-            eq(focusSession.userId, userId),
-            gte(focusSession.completedAt, weekStart)
-          )
-        ),
-      db
-        .select({
-          totalSec: sum(focusSession.durationSec),
-          count: count(focusSession.id),
-        })
-        .from(focusSession)
-        .where(
-          and(
-            eq(focusSession.userId, userId),
-            gte(focusSession.completedAt, monthStart)
-          )
-        ),
-      db
-        .select({
-          totalSec: sum(focusSession.durationSec),
-          count: count(focusSession.id),
-        })
-        .from(focusSession)
-        .where(eq(focusSession.userId, userId)),
-      db
-        .select()
-        .from(streak)
-        .where(eq(streak.userId, userId))
-        .limit(1),
-    ]);
+    const userTimezone = session.user.timezone || "UTC";
+    const todayStart = getStartOfPeriodInUTC("day", userTimezone);
+    const weekStart = getStartOfPeriodInUTC("week", userTimezone);
+    const monthStart = getStartOfPeriodInUTC("month", userTimezone);
 
-    const today = todayRes[0] || { totalSec: null, count: 0 };
-    const week = weekRes[0] || { totalSec: null, count: 0 };
-    const month = monthRes[0] || { totalSec: null, count: 0 };
-    const all = allRes[0] || { totalSec: null, count: 0 };
-    const userStreak = streakRes[0];
+    const dbStart = performance.now();
 
-    const todaySec = today.totalSec ? Number(today.totalSec) : 0;
-    const weekSec = week.totalSec ? Number(week.totalSec) : 0;
-    const monthSec = month.totalSec ? Number(month.totalSec) : 0;
-    const allSec = all.totalSec ? Number(all.totalSec) : 0;
-    const allCount = all.count ? Number(all.count) : 0;
-
-    const avgSec = allCount > 0 ? Math.round(allSec / allCount) : 0;
-
-    // Leaderboard rank calculation
+    // 1. Leaderboard ranking subquery
     const userMonthlyAggregates = db
       .select({
         userId: focusSession.userId,
@@ -125,29 +44,85 @@ export async function GET() {
       .groupBy(focusSession.userId)
       .as("uma");
 
-    const aheadUsers = await db
-      .select({
-        count: sql<number>`count(*)::int`,
-      })
-      .from(userMonthlyAggregates)
-      .where(sql`${userMonthlyAggregates.totalSec} > ${monthSec}`);
+    // 2. Fetch everything in a single parallel step
+    const [_, metricsRes, streakRes, aheadUsers] = await Promise.all([
+      ensureGoalAndStreak(userId),
+      db
+        .select({
+          todaySec: sql<number>`coalesce(sum(case when completed_at >= ${todayStart.toISOString()} then duration_sec else 0 end), 0)::int`,
+          todayCount: sql<number>`count(case when completed_at >= ${todayStart.toISOString()} then 1 else null end)::int`,
+          
+          weekSec: sql<number>`coalesce(sum(case when completed_at >= ${weekStart.toISOString()} then duration_sec else 0 end), 0)::int`,
+          weekCount: sql<number>`count(case when completed_at >= ${weekStart.toISOString()} then 1 else null end)::int`,
+          
+          monthSec: sql<number>`coalesce(sum(case when completed_at >= ${monthStart.toISOString()} then duration_sec else 0 end), 0)::int`,
+          monthCount: sql<number>`count(case when completed_at >= ${monthStart.toISOString()} then 1 else null end)::int`,
+          
+          allSec: sql<number>`coalesce(sum(duration_sec), 0)::int`,
+          allCount: sql<number>`count(id)::int`,
+        })
+        .from(focusSession)
+        .where(eq(focusSession.userId, userId)),
+      db
+        .select()
+        .from(streak)
+        .where(eq(streak.userId, userId))
+        .limit(1),
+      db
+        .select({
+          count: sql<number>`count(*)::int`,
+        })
+        .from(userMonthlyAggregates)
+        .where(
+          sql`total_sec > (
+            SELECT coalesce(sum(duration_sec), 0)
+            FROM focus_session
+            WHERE user_id = ${userId} AND completed_at >= ${monthStart.toISOString()}
+          )`
+        ),
+    ]);
+
+    const dbEnd = performance.now();
+
+    const metrics = metricsRes[0] || {
+      todaySec: 0, todayCount: 0,
+      weekSec: 0, weekCount: 0,
+      monthSec: 0, monthCount: 0,
+      allSec: 0, allCount: 0
+    };
+
+    const userStreak = streakRes[0];
+
+    const todaySec = metrics.todaySec;
+    const weekSec = metrics.weekSec;
+    const monthSec = metrics.monthSec;
+    const allSec = metrics.allSec;
+    const allCount = metrics.allCount;
+
+    const avgSec = allCount > 0 ? Math.round(allSec / allCount) : 0;
 
     const leaderboardRank = (aheadUsers[0]?.count || 0) + 1;
     const isGrandmaster = leaderboardRank <= 10 && monthSec > 0;
     const monthlyHours = parseFloat((monthSec / 3600).toFixed(1));
 
+    const pageEnd = performance.now();
+    console.log(
+      `[ANALYTICS API PERF] DB Queries: ${(dbEnd - dbStart).toFixed(1)}ms | ` +
+      `Total GET Request: ${(pageEnd - pageStart).toFixed(1)}ms`
+    );
+
     return NextResponse.json({
       today: {
         time: fmtSec(todaySec),
-        subtext: `${today.count} sessions`,
+        subtext: `${metrics.todayCount} sessions`,
       },
       thisWeek: {
         time: fmtSec(weekSec),
-        subtext: `${week.count} sessions`,
+        subtext: `${metrics.weekCount} sessions`,
       },
       thisMonth: {
         time: fmtSec(monthSec),
-        subtext: `${month.count} sessions`,
+        subtext: `${metrics.monthCount} sessions`,
       },
       total: {
         time: fmtSec(allSec),
