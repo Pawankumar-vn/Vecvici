@@ -18,7 +18,6 @@ export const user = pgTable("user", {
   language: text("language").default("en").notNull(),
   marketingEmails: boolean("marketing_emails").default(false).notNull(),
   securityEmails: boolean("security_emails").default(true).notNull(),
-  pendingEmail: text("pending_email"),
   isFocusing: boolean("is_focusing").default(false).notNull(),
   focusingStartedAt: timestamp("focusing_started_at"),
 });
@@ -52,7 +51,6 @@ export const account = pgTable("account", {
   idToken: text("id_token"),
   accessTokenExpiresAt: timestamp("access_token_expires_at"),
   refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
-  password: text("password"),
   scope: text("scope"),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
@@ -60,7 +58,7 @@ export const account = pgTable("account", {
   userIdIdx: index("account_user_id_idx").on(table.userId),
 }));
 
-// Verification Table: Stores email verification tokens and codes
+// Verification Table: Required by Better Auth core adapter internally, even if email/password auth is disabled
 export const verification = pgTable("verification", {
   id: text("id").primaryKey(),
   identifier: text("identifier").notNull(),
@@ -68,9 +66,7 @@ export const verification = pgTable("verification", {
   expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at"),
   updatedAt: timestamp("updated_at"),
-}, (table) => ({
-  valueIdx: uniqueIndex("verification_value_idx").on(table.value),
-}));
+});
 
 // ==========================================
 // Custom Tables for Focus Tracking / Timer

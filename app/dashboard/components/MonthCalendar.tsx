@@ -127,6 +127,20 @@ export default function MonthCalendar({
               bgClass = "bg-accent/10 border border-accent/20 text-accent font-black shadow-[inset_0_0_6px_rgba(16,185,129,0.05)] hover:border-accent/40";
             }
 
+            const colIndex = i % 7;
+            const isLastTwoCols = colIndex >= 5;
+            const isFirstTwoCols = colIndex <= 1;
+
+            let alignmentClasses = "left-1/2 -translate-x-1/2";
+            let originX = "";
+            if (isLastTwoCols) {
+              alignmentClasses = "right-0 translate-x-0";
+              originX = "-right";
+            } else if (isFirstTwoCols) {
+              alignmentClasses = "left-0 translate-x-0";
+              originX = "-left";
+            }
+
             return (
               <div key={i} className="relative group/cell cursor-crosshair aspect-square">
                 <div className={`w-full h-full rounded-xl flex flex-col items-center justify-center transition-all duration-300 relative ${bgClass}`}>
@@ -138,7 +152,7 @@ export default function MonthCalendar({
                 </div>
                 
                 {/* Floating Tooltip */}
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 bg-[#17171A]/95 border border-border text-[9.5px] font-bold px-2.5 py-1.5 rounded-xl pointer-events-none opacity-0 scale-95 origin-bottom group-hover/cell:opacity-100 group-hover/cell:scale-100 transition-all duration-150 ease-out whitespace-nowrap z-50 shadow-2xl">
+                <div className={`absolute bottom-full ${alignmentClasses} mb-2.5 bg-[#17171A]/95 border border-border text-[9.5px] font-bold px-2.5 py-1.5 rounded-xl pointer-events-none opacity-0 scale-95 origin-bottom${originX} group-hover/cell:opacity-100 group-hover/cell:scale-100 transition-all duration-150 ease-out whitespace-nowrap z-50 shadow-2xl`}>
                   <p className="text-zinc-500 text-[8px] mb-0.5 font-bold uppercase tracking-wider">{item.dateStr}</p>
                   <p className={hasActivity ? (isCompleted ? "text-emerald-400" : "text-accent") : "text-zinc-400 font-semibold"}>
                     {hasActivity && <Flame className="w-3 h-3 text-orange-500 inline-block mr-0.5" />}

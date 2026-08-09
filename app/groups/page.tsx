@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Users, Plus, ArrowRight, ArrowLeft, ShieldCheck, Lock, Globe, Loader2, Sparkles, X } from "lucide-react";
+import { Users, Plus, ArrowRight, ShieldCheck, Lock, Globe, Loader2, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import InfoButton from "@/components/InfoButton";
@@ -11,6 +11,7 @@ type Group = {
   name: string;
   isPrivate: boolean;
   inviteCode: string;
+  createdById: string;
   membersCount: number;
   sessionsCount: number;
   isLive: boolean;
@@ -21,6 +22,8 @@ export default function GroupsPage() {
   const router = useRouter();
   const [joinedGroups, setJoinedGroups] = useState<Group[]>([]);
   const [publicGroups, setPublicGroups] = useState<Group[]>([]);
+  const [createdCount, setCreatedCount] = useState(0);
+  const [joinedCount, setJoinedCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   // Join by code state
@@ -42,6 +45,8 @@ export default function GroupsPage() {
       const data = await res.json();
       setJoinedGroups(data.joined || []);
       setPublicGroups(data.publicGroups || []);
+      setCreatedCount(data.createdCount || 0);
+      setJoinedCount(data.joinedCount || 0);
     } catch (err) {
       console.error(err);
     } finally {
@@ -54,6 +59,16 @@ export default function GroupsPage() {
   }, []);
 
   const handleJoin = async (id?: string, code?: string) => {
+    if (joinedCount >= 3 && !joinedGroups.some(g => g.id === id)) {
+      const msg = "Maximum limit reached. You can only join up to 3 public groups.";
+      if (code) {
+        setJoinError(msg);
+      } else {
+        alert(msg);
+      }
+      return;
+    }
+
     const isCode = !!code;
     if (isCode) {
       setJoiningCode(true);
@@ -88,6 +103,10 @@ export default function GroupsPage() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newGroupName.trim()) return;
+    if (createdCount >= 2) {
+      setCreateError("Maximum limit reached. You can only create up to 2 groups.");
+      return;
+    }
     setCreating(true);
     setCreateError("");
     try {
@@ -140,13 +159,29 @@ export default function GroupsPage() {
             </p>
           </div>
 
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="btn-primary px-4 py-2.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm hover:shadow-accent/15 self-start sm:self-auto"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Create Group</span>
-          </button>
+          <div className="flex items-center gap-3 self-start sm:self-auto">
+            {/* Group Capacity Counter Badge */}
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-white/10 bg-white/[0.03] text-[11px] font-medium text-zinc-300">
+              <span className="text-zinc-400 font-bold">Limits:</span>
+              <span className={`font-mono font-extrabold ${createdCount >= 2 ? "text-amber-400" : "text-emerald-400"}`}>
+                {createdCount}/2 Created
+              </span>
+              <span className="text-zinc-600">•</span>
+              <span className={`font-mono font-extrabold ${joinedCount >= 3 ? "text-amber-400" : "text-emerald-400"}`}>
+                {joinedCount}/3 Joined
+              </span>
+            </div>
+
+            <button
+              onClick={() => setShowCreateModal(true)}
+              disabled={createdCount >= 2}
+              className="btn-primary px-4 py-2.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm hover:shadow-accent/15 disabled:opacity-50 disabled:cursor-not-allowed"
+              title={createdCount >= 2 ? "Maximum 2 created groups reached" : "Create a new group"}
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create Group</span>
+            </button>
+          </div>
         </div>
 
         {/* Dashboard Grid */}

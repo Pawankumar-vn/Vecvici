@@ -119,10 +119,23 @@ export default function SummaryBarChart({
         ) : (
           graphData.map((data, i) => {
             const h = maxValue > 0 ? (data.value / maxValue) * 100 : 0;
+            const isLastTwo = i >= graphData.length - 2;
+            const isFirstTwo = i <= 1;
+
+            let alignmentClasses = "left-1/2 -translate-x-1/2";
+            let originX = "";
+            if (isLastTwo) {
+              alignmentClasses = "right-0 translate-x-0";
+              originX = "-right";
+            } else if (isFirstTwo) {
+              alignmentClasses = "left-0 translate-x-0";
+              originX = "-left";
+            }
+
             return (
               <div key={i} className="flex-1 flex flex-col items-center group relative h-full justify-end cursor-pointer">
                 {/* Floating Tooltip */}
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 bg-[#17171A]/95 border border-border text-[9.5px] font-bold px-2.5 py-1.5 rounded-xl pointer-events-none opacity-0 scale-95 origin-bottom group-hover:opacity-100 group-hover:scale-100 transition-all duration-150 ease-out whitespace-nowrap z-50 shadow-2xl">
+                <div className={`absolute bottom-full ${alignmentClasses} mb-2.5 bg-[#17171A]/95 border border-border text-[9.5px] font-bold px-2.5 py-1.5 rounded-xl pointer-events-none opacity-0 scale-95 origin-bottom${originX} group-hover:opacity-100 group-hover:scale-100 transition-all duration-150 ease-out whitespace-nowrap z-50 shadow-2xl`}>
                   <p className="text-zinc-500 text-[8px] mb-0.5 font-bold uppercase tracking-wider">{data.label}</p>
                   <p className="text-accent font-semibold">{data.display}</p>
                 </div>

@@ -19,11 +19,7 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/groups") ||
     pathname.startsWith("/leaderboard");
     
-  const isAuthRoute = 
-    pathname.startsWith("/signin") || 
-    pathname.startsWith("/signup") ||
-    pathname.startsWith("/forgot-password") ||
-    pathname.startsWith("/reset-password");
+  const isAuthRoute = pathname.startsWith("/signin");
 
   // 1. If trying to access protected pages and not logged in, redirect to Sign In
   if (isProtectedRoute && !sessionToken) {
@@ -33,7 +29,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(signInUrl);
   }
 
-  // 2. If logged in and trying to access auth pages (sign-in/sign-up), redirect to Dashboard
+  // 2. If logged in and trying to access auth pages (sign-in), redirect to Dashboard
   if (isAuthRoute && sessionToken) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
@@ -50,8 +46,5 @@ export const config = {
     "/groups/:path*",
     "/leaderboard/:path*",
     "/signin",
-    "/signup",
-    "/forgot-password",
-    "/reset-password",
   ],
 };

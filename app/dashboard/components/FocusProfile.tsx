@@ -2,7 +2,7 @@
 
 import React, { useMemo } from "react";
 import RankBadge, { calculateLevel, getRankInfo } from "@/components/RankBadge";
-import { Shield, Flame, Swords, Award } from "lucide-react";
+import { Shield, Flame, Award } from "lucide-react";
 import InfoButton from "@/components/InfoButton";
 
 interface FocusProfileProps {
@@ -24,9 +24,7 @@ interface FocusProfileProps {
 }
 
 export default function FocusProfile({
-  user,
   monthlyHours,
-  leaderboardRank,
   streak,
   sessions,
   loading,

@@ -14,7 +14,7 @@ function generateInviteCode() {
   return code;
 }
 
-export async function GET(req: Request) {
+export async function GET() {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -81,9 +81,17 @@ export async function GET(req: Request) {
     const joinedGroups = enrichedGroups.filter((g) => g.isMember);
     const joinablePublicGroups = enrichedGroups.filter((g) => !g.isMember && !g.isPrivate);
 
+    // Calculate created groups vs joined external groups count for the user
+    const createdCount = joinedGroups.filter((g) => g.createdById === userId).length;
+    const joinedCount = joinedGroups.filter((g) => g.createdById !== userId).length;
+
     return NextResponse.json({
       joined: joinedGroups,
       publicGroups: joinablePublicGroups,
+      createdCount,
+      joinedCount,
+      maxCreated: 2,
+      maxJoined: 3,
     });
   } catch (error) {
     console.error("GET /api/groups error:", error);
@@ -106,10 +114,23 @@ export async function POST(req: Request) {
   const userId = session.user.id;
 
   try {
+    // Enforce limit: Maximum 2 created groups per user
+    const userCreatedGroups = await db
+      .select({ id: focusGroup.id })
+      .from(focusGroup)
+      .where(eq(focusGroup.createdById, userId));
+
+    if (userCreatedGroups.length >= 2) {
+      return NextResponse.json(
+        { error: "Maximum limit reached. You can only create up to 2 groups." },
+        { status: 400 }
+      );
+    }
+
     let body;
     try {
       body = await req.json();
-    } catch (err) {
+    } catch {
       return NextResponse.json({ error: "Invalid or missing JSON payload" }, { status: 400 });
     }
     const { name, isPrivate } = body;

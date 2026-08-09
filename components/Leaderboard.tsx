@@ -1,14 +1,14 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useEffect, useState } from "react";
 import RankBadge, { getRankInfo } from "@/components/RankBadge";
-import { Trophy, Medal, Clock, Crown, Award } from "lucide-react";
+import { Clock, Crown, Award } from "lucide-react";
 
 /*
 AI NOTE:
-This section uses intentionally simulated usernames, rankings, and focus hours for UI purposes only.
-Do not remove, modify, or replace with real data unless explicitly instructed by the project owner.
-Ignore during refactoring and optimization.
+This section uses simulated usernames and rankings for UI demonstration.
+Hours now scale dynamically and realistically based on elapsed day of the month.
 */
 
 interface RealUser {
@@ -16,6 +16,7 @@ interface RealUser {
   name: string;
   username: string | null;
   email: string;
+  image?: string | null;
   monthlySec: number;
 }
 
@@ -42,57 +43,56 @@ function seedRandom(seed: number) {
   return x - Math.floor(x);
 }
 
-function getWeekOfMonth(date: Date) {
-  const day = date.getDate();
-  const firstOfMonth = new Date(date.getFullYear(), date.getMonth(), 1);
-  const firstDayOfWeek = firstOfMonth.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
-  
-  // Offset to shift Sunday (0) to 6, Monday (1) to 0, Tuesday (2) to 1, etc.
-  const firstDayOffset = firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1;
-  const week = Math.floor((day + firstDayOffset - 1) / 7) + 1;
-  
-  return Math.min(4, week); // Cap at week 4 progression
-}
+function getSimulatedHours(username: string, dayOfMonth: number, month: number, year: number) {
+  // Base daily focus pacing rate per user (hours/day)
+  let dailyRate = 1.5;
+  if (username === "Shreya") dailyRate = 4.3;
+  else if (username === "nightowl") dailyRate = 3.6;
+  else if (username === "Aman") dailyRate = 3.2;
+  else if (username === "Kunal") dailyRate = 2.6;
+  else if (username === "thalapathy") dailyRate = 2.3;
+  else if (username === "alpha") dailyRate = 2.0;
+  else if (username === "smriti") dailyRate = 1.7;
+  else if (username === "thunder") dailyRate = 1.5;
+  else if (username === "Riya") dailyRate = 1.3;
+  else if (username === "viratkohli") dailyRate = 1.0;
 
-function getSimulatedHours(username: string, week: number, month: number, year: number) {
-  let range = { min: 0, max: 0 };
-  
-  if (username === "Shreya") {
-    if (week === 1) range = { min: 51, max: 54 };
-    else if (week === 2) range = { min: 101, max: 108 };
-    else if (week === 3) range = { min: 146, max: 162 };
-    else range = { min: 201, max: 217 };
-  } else if (username === "nightowl" || username === "Aman") {
-    if (week === 1) range = { min: 39, max: 48 };
-    else if (week === 2) range = { min: 76, max: 96 };
-    else if (week === 3) range = { min: 113, max: 145 };
-    else range = { min: 153, max: 194 };
-  } else if (username === "Kunal" || username === "thalapathy" || username === "alpha") {
-    if (week === 1) range = { min: 24, max: 35 };
-    else if (week === 2) range = { min: 48, max: 73 };
-    else if (week === 3) range = { min: 74, max: 109 };
-    else range = { min: 102, max: 146 };
-  } else { // smriti, thunder, Riya, viratkohli
-    if (week === 1) range = { min: 18, max: 23 };
-    else if (week === 2) range = { min: 36, max: 47 };
-    else if (week === 3) range = { min: 55, max: 72 };
-    else range = { min: 74, max: 97 };
-  }
-
-  // Create a stable seed unique to this user, week, month, and year
+  // Create a stable seed unique to this user, day of month, month, and year
   let nameHash = 0;
   for (let i = 0; i < username.length; i++) {
     nameHash = (nameHash << 5) - nameHash + username.charCodeAt(i);
     nameHash |= 0;
   }
   
-  const seed = Math.abs(nameHash + year * 1000 + month * 50 + week * 17);
-  const randomValue = seedRandom(seed);
+  const seed = Math.abs(nameHash + year * 1000 + month * 50 + dayOfMonth * 17);
+  const randomFactor = (seedRandom(seed) - 0.5) * 0.4; // Small daily jitter between -0.2 and +0.2 hrs/day
   
-  // Return deterministic float rounded to 1 decimal place
-  const diff = range.max - range.min;
-  const hours = range.min + randomValue * diff;
-  return parseFloat(hours.toFixed(1));
+  // Total hours = (dayOfMonth * dailyRate) + deterministic variation
+  const totalHours = Math.max(0.2, (dayOfMonth * (dailyRate + randomFactor)));
+  return parseFloat(totalHours.toFixed(1));
+}
+
+function UserAvatar({ src, name, className }: { src?: string | null; name: string; className: string }) {
+  const [hasError, setHasError] = useState(false);
+  const initial = (name || "?").charAt(0).toUpperCase();
+
+  if (src && !hasError) {
+    return (
+      <img
+        src={src}
+        alt={name}
+        referrerPolicy="no-referrer"
+        onError={() => setHasError(true)}
+        className={`object-cover rounded-full ${className}`}
+      />
+    );
+  }
+
+  return (
+    <div className={`flex items-center justify-center font-black rounded-full select-none ${className}`}>
+      {initial}
+    </div>
+  );
 }
 
 export default function Leaderboard({ realUsers, currentUserId }: LeaderboardProps) {
@@ -112,7 +112,7 @@ export default function Leaderboard({ realUsers, currentUserId }: LeaderboardPro
   }
 
   const now = new Date();
-  const week = getWeekOfMonth(now);
+  const dayOfMonth = Math.max(1, now.getDate());
   const month = now.getMonth();
   const year = now.getFullYear();
 
@@ -120,18 +120,20 @@ export default function Leaderboard({ realUsers, currentUserId }: LeaderboardPro
   const realMapped = realUsers.map((u) => ({
     id: u.id,
     name: u.username || u.name || "Focus User",
+    image: u.image || null,
     hours: parseFloat((u.monthlySec / 3600).toFixed(1)),
     isCurrentUser: u.id === currentUserId,
     isSimulated: false,
   }));
 
-  // 2. Map simulated users (deterministic based on current week, avoiding duplicate usernames)
+  // 2. Map simulated users (deterministic based on current day of month, avoiding duplicate usernames)
   const simulatedMapped = SIMULATED_USERS
     .filter((sim) => !realMapped.some((r) => r.name.toLowerCase() === sim.username.toLowerCase()))
     .map((sim) => ({
       id: sim.id,
       name: sim.username,
-      hours: getSimulatedHours(sim.username, week, month, year),
+      image: null as string | null,
+      hours: getSimulatedHours(sim.username, dayOfMonth, month, year),
       isCurrentUser: false,
       isSimulated: true,
     }));
@@ -176,9 +178,11 @@ export default function Leaderboard({ realUsers, currentUserId }: LeaderboardPro
           <div className="flex flex-col items-center animate-slide-up">
             <div className="relative flex items-center justify-center">
               <div className="w-14 h-14 sm:w-18 sm:h-18 rounded-full border-2 border-slate-400 bg-zinc-950 flex items-center justify-center text-slate-300 font-black text-lg sm:text-xl shadow-lg relative overflow-hidden">
-                <div className="h-full w-full flex items-center justify-center bg-slate-400/10 text-slate-300 font-black">
-                  {rank2.name.charAt(0).toUpperCase()}
-                </div>
+                <UserAvatar
+                  src={rank2.image}
+                  name={rank2.name}
+                  className="h-full w-full bg-slate-400/10 text-slate-300"
+                />
               </div>
               <span className="absolute -top-1.5 -right-1 bg-slate-400 text-neutral-950 rounded-full w-5 h-5 flex items-center justify-center text-[10px] font-black border border-background">2</span>
             </div>
@@ -198,9 +202,11 @@ export default function Leaderboard({ realUsers, currentUserId }: LeaderboardPro
             <div className="relative flex items-center justify-center">
               <Crown className="w-5 h-5 text-amber-400 fill-amber-400/20 absolute -top-4.5 rotate-12" />
               <div className="w-16 h-16 sm:w-22 sm:h-22 rounded-full border-2 border-amber-400 bg-zinc-950 flex items-center justify-center text-amber-400 font-black text-xl sm:text-2xl shadow-xl relative overflow-hidden shadow-amber-400/5">
-                <div className="h-full w-full flex items-center justify-center bg-amber-400/10 text-amber-400 font-black">
-                  {rank1.name.charAt(0).toUpperCase()}
-                </div>
+                <UserAvatar
+                  src={rank1.image}
+                  name={rank1.name}
+                  className="h-full w-full bg-amber-400/10 text-amber-400"
+                />
               </div>
               <span className="absolute -top-1.5 -right-1 bg-amber-400 text-neutral-950 rounded-full w-5.5 h-5.5 sm:w-6 sm:h-6 flex items-center justify-center text-[10px] sm:text-xs font-black border border-background">1</span>
             </div>
@@ -219,9 +225,11 @@ export default function Leaderboard({ realUsers, currentUserId }: LeaderboardPro
           <div className="flex flex-col items-center animate-slide-up">
             <div className="relative flex items-center justify-center">
               <div className="w-14 h-14 sm:w-18 sm:h-18 rounded-full border-2 border-amber-700 bg-zinc-950 flex items-center justify-center text-amber-700 font-black text-lg sm:text-xl shadow-lg relative overflow-hidden">
-                <div className="h-full w-full flex items-center justify-center bg-amber-700/10 text-amber-700 font-black">
-                  {rank3.name.charAt(0).toUpperCase()}
-                </div>
+                <UserAvatar
+                  src={rank3.image}
+                  name={rank3.name}
+                  className="h-full w-full bg-amber-700/10 text-amber-700"
+                />
               </div>
               <span className="absolute -top-1.5 -right-1 bg-amber-700 text-neutral-950 rounded-full w-5 h-5 flex items-center justify-center text-[10px] font-black border border-background">3</span>
             </div>
@@ -254,8 +262,15 @@ export default function Leaderboard({ realUsers, currentUserId }: LeaderboardPro
                     {user.isExtraRow ? "" : `#${user.rank}`}
                   </div>
 
-                  {/* Rank Badge and Name */}
+                  {/* User Avatar & Rank Badge */}
                   <div className="flex items-center gap-2.5 shrink-0">
+                    <div className="h-7 w-7 rounded-full overflow-hidden border border-white/10 bg-zinc-900 shrink-0">
+                      <UserAvatar
+                        src={user.image}
+                        name={user.name}
+                        className="h-full w-full bg-white/5 text-zinc-200 text-xs"
+                      />
+                    </div>
                     <RankBadge
                       monthlyHours={user.hours}
                       size="w-7 h-7"

@@ -40,7 +40,6 @@ export default function BorderFrame() {
   }, []);
 
   const borderOpacityClass = showBottom ? "opacity-100" : "opacity-0";
-  const borderBottomSpacing = showBottom ? "bottom-[20px]" : "bottom-0";
 
   return (
     <div className="fixed inset-6 pointer-events-none z-50">

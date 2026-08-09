@@ -5,15 +5,9 @@ import {
   EyeOff, 
   BarChart3, 
   Flame, 
-  CheckCircle2, 
   Timer, 
   Users, 
-  Trophy, 
   TrendingUp, 
-  Sparkles, 
-  DollarSign, 
-  ArrowRight,
-  User
 } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -102,15 +96,15 @@ export default function HomePage() {
         
         <div className="space-y-5 max-w-3xl text-center md:text-left z-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-red-500/20 bg-red-500/5 text-[10px] font-semibold text-red-400 tracking-wider uppercase leading-none shadow-[0_0_15px_rgba(239,68,68,0.05)]">
-            <span>The Obstacles</span>
+            <span>THE PROBLEM</span>
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
-            Staying focused shouldn't feel <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-amber-400 to-orange-400">this hard</span>
+            Why staying focused is so <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-amber-400 to-orange-400">difficult.</span>
           </h2>
 
           <p className="text-sm md:text-base text-zinc-400 max-w-2xl leading-relaxed">
-            Modern digital workspaces are engineered to capture your attention. We help you reclaim it.
+            Distractions, a lack of progress tracking, and inconsistent routines make it hard to stay focused every day.
           </p>
         </div>
 
@@ -122,42 +116,42 @@ export default function HomePage() {
               <div className="h-11 w-11 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 shrink-0 shadow-[0_0_15px_rgba(239,68,68,0.1)] transition-transform duration-300 group-hover:scale-110">
                 <EyeOff className="h-5 w-5" />
               </div>
-              <h3 className="text-lg font-bold text-zinc-100 tracking-tight">Constant Noise</h3>
+              <h3 className="text-lg font-bold text-zinc-100 tracking-tight">Constant Distractions</h3>
               <p className="text-xs text-zinc-400 leading-relaxed animate-fade-in">
-                Notifications and constant alerts fragment your attention. Once interrupted, entering deep focus again can take up to 20 minutes.
+                Notifications, messages, and social media interrupt your work. Every distraction makes it harder to get back into focus.
               </p>
             </div>
-            <span className="text-[9px] font-bold text-red-500/50 uppercase tracking-widest mt-8 relative z-10 border-t border-white/5 pt-4">Attention Drift</span>
+            <span className="text-[9px] font-bold text-red-500/50 uppercase tracking-widest mt-8 relative z-10 border-t border-white/5 pt-4">LOST FOCUS</span>
           </div>
 
-          {/* Card 2: No Clear Tracking */}
+          {/* Card 2: No Clear Progress */}
           <div className="group relative rounded-2xl border border-white/5 hover:border-amber-500/20 bg-[#161619]/10 hover:bg-[#1C1C1F]/20 backdrop-blur-md p-6 md:p-8 transition-all duration-300 flex flex-col justify-between h-full hover:-translate-y-1 hover:scale-[1.01] shadow-[0_4px_30px_rgba(0,0,0,0.5)] hover:shadow-[0_0_30px_rgba(245,158,11,0.05)]">
             <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-amber-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
             <div className="space-y-5 relative z-10">
               <div className="h-11 w-11 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0 shadow-[0_0_15px_rgba(245,158,11,0.1)] transition-transform duration-300 group-hover:scale-110">
                 <BarChart3 className="h-5 w-5" />
               </div>
-              <h3 className="text-lg font-bold text-zinc-100 tracking-tight">Blind Progress</h3>
+              <h3 className="text-lg font-bold text-zinc-100 tracking-tight">No Clear Progress</h3>
               <p className="text-xs text-zinc-400 leading-relaxed animate-fade-in">
-                Working without logging makes it impossible to see where your time goes, find hidden blockers, or measure actual improvement.
+                Without tracking your work, it's hard to know where your time goes or see how much you're improving.
               </p>
             </div>
-            <span className="text-[9px] font-bold text-amber-500/50 uppercase tracking-widest mt-8 relative z-10 border-t border-white/5 pt-4">Invisible Effort</span>
+            <span className="text-[9px] font-bold text-amber-500/50 uppercase tracking-widest mt-8 relative z-10 border-t border-white/5 pt-4">NO VISIBILITY</span>
           </div>
 
-          {/* Card 3: Working Alone */}
+          {/* Card 3: Hard to Stay Consistent */}
           <div className="group relative rounded-2xl border border-white/5 hover:border-orange-500/20 bg-[#161619]/10 hover:bg-[#1C1C1F]/20 backdrop-blur-md p-6 md:p-8 transition-all duration-300 flex flex-col justify-between h-full hover:-translate-y-1 hover:scale-[1.01] shadow-[0_4px_30px_rgba(0,0,0,0.5)] hover:shadow-[0_0_30px_rgba(249,115,22,0.05)]">
             <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-orange-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
             <div className="space-y-5 relative z-10">
               <div className="h-11 w-11 rounded-xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-400 shrink-0 shadow-[0_0_15px_rgba(249,115,22,0.1)] transition-transform duration-300 group-hover:scale-110">
                 <Flame className="h-5 w-5" style={{ transform: "rotate(180deg)" }} />
               </div>
-              <h3 className="text-lg font-bold text-zinc-100 tracking-tight">Isolation Fatigue</h3>
+              <h3 className="text-lg font-bold text-zinc-100 tracking-tight">Hard to Stay Consistent</h3>
               <p className="text-xs text-zinc-400 leading-relaxed animate-fade-in">
-                Maintaining consistency solo is hard. Without shared momentum or passive accountability, productivity routines quickly fade.
+                Building a routine is easy. Sticking to it every day is the real challenge without motivation and consistency.
               </p>
             </div>
-            <span className="text-[9px] font-bold text-orange-500/50 uppercase tracking-widest mt-8 relative z-10 border-t border-white/5 pt-4">Broken Routine</span>
+            <span className="text-[9px] font-bold text-orange-500/50 uppercase tracking-widest mt-8 relative z-10 border-t border-white/5 pt-4">LOST MOMENTUM</span>
           </div>
         </div>
       </section>
@@ -168,64 +162,64 @@ export default function HomePage() {
         
         <div className="space-y-5 max-w-3xl text-center md:text-left z-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-500/20 bg-emerald-500/5 text-[10px] font-semibold text-emerald-400 tracking-wider uppercase leading-none shadow-[0_0_15px_rgba(16,185,129,0.05)]">
-            <span>The Solution</span>
+            <span>THE SOLUTION</span>
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
-            Designed for uninterrupted <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-400">deep execution</span>
+            A better way to stay <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-400">focused.</span>
           </h2>
 
           <p className="text-sm md:text-base text-zinc-400 max-w-2xl leading-relaxed">
-            Vecvici provides the minimal, high-utility environment you need to build habits, logs, and momentum.
+            Vecvici gives you the tools to focus, track your progress, and stay consistent in one simple workspace.
           </p>
         </div>
 
         {/* 3-Column Solution Grid replicating Obstacles styling */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-14 w-full relative z-10">
           
-          {/* Card 1: Focus Timer */}
+          {/* Card 1: Focus Sessions */}
           <div className="group relative rounded-2xl border border-white/5 hover:border-emerald-500/20 bg-[#161619]/10 hover:bg-[#1C1C1F]/20 backdrop-blur-md p-6 md:p-8 transition-all duration-300 flex flex-col justify-between h-full hover:-translate-y-1 hover:scale-[1.01] shadow-[0_4px_30px_rgba(0,0,0,0.5)] hover:shadow-[0_0_30px_rgba(16,185,129,0.05)]">
             <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-emerald-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
             <div className="space-y-5 relative z-10">
               <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.1)] transition-transform duration-300 group-hover:scale-110">
                 <Timer className="h-5 w-5" />
               </div>
-              <h3 className="text-lg font-bold text-zinc-100 tracking-tight">Deep Work Blocks</h3>
+              <h3 className="text-lg font-bold text-zinc-100 tracking-tight">Focus Sessions</h3>
               <p className="text-xs text-zinc-400 leading-relaxed animate-fade-in">
-                Track your flow state using clean timers. Tag sessions by project to automatically see where your focus goes.
+                Stay focused with distraction-free work sessions and track every minute you spend on your projects.
               </p>
             </div>
-            <span className="text-[9px] font-bold text-emerald-500/50 uppercase tracking-widest mt-8 relative z-10 border-t border-white/5 pt-4">Time Logs</span>
+            <span className="text-[9px] font-bold text-emerald-500/50 uppercase tracking-widest mt-8 relative z-10 border-t border-white/5 pt-4">FOCUS TIMER</span>
           </div>
 
-          {/* Card 2: Co-Working Groups */}
+          {/* Card 2: Progress Dashboard */}
+          <div className="group relative rounded-2xl border border-white/5 hover:border-emerald-500/20 bg-[#161619]/10 hover:bg-[#1C1C1F]/20 backdrop-blur-md p-6 md:p-8 transition-all duration-300 flex flex-col justify-between h-full hover:-translate-y-1 hover:scale-[1.01] shadow-[0_4px_30px_rgba(0,0,0,0.5)] hover:shadow-[0_0_30px_rgba(16,185,129,0.05)]">
+            <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-emerald-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+            <div className="space-y-5 relative z-10">
+              <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.1)] transition-transform duration-300 group-hover:scale-110">
+                <TrendingUp className="h-5 w-5" />
+              </div>
+              <h3 className="text-lg font-bold text-zinc-100 tracking-tight">Progress Dashboard</h3>
+              <p className="text-xs text-zinc-400 leading-relaxed animate-fade-in">
+                See your study time, work sessions, streaks, and progress in one clear dashboard.
+              </p>
+            </div>
+            <span className="text-[9px] font-bold text-emerald-500/50 uppercase tracking-widest mt-8 relative z-10 border-t border-white/5 pt-4">TRACK YOUR PROGRESS</span>
+          </div>
+
+          {/* Card 3: Focus Rooms */}
           <div className="group relative rounded-2xl border border-white/5 hover:border-emerald-500/20 bg-[#161619]/10 hover:bg-[#1C1C1F]/20 backdrop-blur-md p-6 md:p-8 transition-all duration-300 flex flex-col justify-between h-full hover:-translate-y-1 hover:scale-[1.01] shadow-[0_4px_30px_rgba(0,0,0,0.5)] hover:shadow-[0_0_30px_rgba(16,185,129,0.05)]">
             <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-emerald-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
             <div className="space-y-5 relative z-10">
               <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.1)] transition-transform duration-300 group-hover:scale-110">
                 <Users className="h-5 w-5" />
               </div>
-              <h3 className="text-lg font-bold text-zinc-100 tracking-tight">Silent Presence</h3>
+              <h3 className="text-lg font-bold text-zinc-100 tracking-tight">Focus Rooms</h3>
               <p className="text-xs text-zinc-400 leading-relaxed animate-fade-in">
-                Work in virtual rooms alongside peers. See live focus status updates to feel the shared drive without video calls.
+                Work alongside others in quiet virtual rooms and stay motivated through shared focus.
               </p>
             </div>
-            <span className="text-[9px] font-bold text-emerald-500/50 uppercase tracking-widest mt-8 relative z-10 border-t border-white/5 pt-4">Quiet Accountability</span>
-          </div>
-
-          {/* Card 3: Weekly Leaderboards */}
-          <div className="group relative rounded-2xl border border-white/5 hover:border-emerald-500/20 bg-[#161619]/10 hover:bg-[#1C1C1F]/20 backdrop-blur-md p-6 md:p-8 transition-all duration-300 flex flex-col justify-between h-full hover:-translate-y-1 hover:scale-[1.01] shadow-[0_4px_30px_rgba(0,0,0,0.5)] hover:shadow-[0_0_30px_rgba(16,185,129,0.05)]">
-            <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-emerald-500/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-            <div className="space-y-5 relative z-10">
-              <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.1)] transition-transform duration-300 group-hover:scale-110">
-                <Trophy className="h-5 w-5" />
-              </div>
-              <h3 className="text-lg font-bold text-zinc-100 tracking-tight">Compounding Streaks</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed animate-fade-in">
-                Turn consistency into a habit. Keep streaks alive and compete on friendly weekly leaderboards to stay motivated.
-              </p>
-            </div>
-            <span className="text-[9px] font-bold text-emerald-500/50 uppercase tracking-widest mt-8 relative z-10 border-t border-white/5 pt-4">Habit Loops</span>
+            <span className="text-[9px] font-bold text-emerald-500/50 uppercase tracking-widest mt-8 relative z-10 border-t border-white/5 pt-4">SHARED FOCUS</span>
           </div>
 
         </div>

@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { TrendingUp } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
 import MiniStatRow, { StatData } from "./MiniStatRow";
 import ProjectDistribution, {
   ProjectRange,
@@ -10,9 +9,8 @@ import ProjectDistribution, {
 import SummaryBarChart, {
   SummaryRange,
   SummaryMode,
-  ChartData,
 } from "./SummaryBarChart";
-import MonthCalendar, { CalendarDay } from "./MonthCalendar";
+import type { CalendarDay } from "./MonthCalendar";
 import ActivityHeatmap from "./ActivityHeatmap";
 import FocusProfile from "./FocusProfile";
 
@@ -148,20 +146,6 @@ export default function DashboardClient({ user }: DashboardClientProps) {
         if (data?.hoursPerDay) setGoalHoursState(data.hoursPerDay);
       })
       .catch(console.error);
-  }, []);
-
-  // Save goal to DB when changed
-  const setGoalHours = useCallback(async (h: number) => {
-    setGoalHoursState(h);
-    try {
-      await fetch("/api/goal", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ hoursPerDay: h }),
-      });
-    } catch (e) {
-      console.error(e);
-    }
   }, []);
 
   // Calendar data

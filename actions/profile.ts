@@ -1,7 +1,15 @@
 "use server";
 
 import { db } from "@/db";
-import { user as userTable, account as accountTable, goal as goalTable } from "@/db/schema";
+import { 
+  user as userTable, 
+  goal as goalTable, 
+  streak as streakTable, 
+  focusSession as focusSessionTable, 
+  label as labelTable, 
+  focusGroup as focusGroupTable, 
+  focusGroupMember as focusGroupMemberTable 
+} from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -78,101 +86,89 @@ export async function updatePreferencesAction(data: {
   }
 }
 
-// 3. Request Email Change (uniqueness check + store pending state)
-export async function requestEmailChangeAction(newEmail: string) {
+// 3. Reset All Data Action (Wipes all application telemetry, history, labels, groups & stats while keeping auth account)
+export async function resetAllDataAction() {
   try {
     const user = await getSessionUser();
-    const cleanEmail = newEmail.trim().toLowerCase();
+    const userId = user.id;
 
-    if (!cleanEmail) {
-      return { success: false, error: "Email address is required." };
-    }
+    // 1. Delete user focus sessions (telemetry, session logs, history)
+    await db.delete(focusSessionTable).where(eq(focusSessionTable.userId, userId));
 
-    // Check if new email matches current email
-    if (cleanEmail === user.email.toLowerCase()) {
-      return { success: false, error: "New email must be different from your current email." };
-    }
+    // 2. Delete user custom focus labels
+    await db.delete(labelTable).where(eq(labelTable.userId, userId));
 
-    // Check if another user has this email
-    const existing = await db
-      .select()
-      .from(userTable)
-      .where(eq(userTable.email, cleanEmail));
+    // 3. Delete group memberships for this user in groups created by other users
+    await db
+      .delete(focusGroupMemberTable)
+      .where(eq(focusGroupMemberTable.userId, userId));
 
-    if (existing.length > 0) {
-      return { success: false, error: "This email address is already in use." };
-    }
+    // 4. Delete focus groups created by this user (cascade deletes member records for these groups)
+    await db
+      .delete(focusGroupTable)
+      .where(eq(focusGroupTable.createdById, userId));
 
-    // Set pendingEmail in database
+    // 5. Delete existing streak tracking
+    await db
+      .delete(streakTable)
+      .where(eq(streakTable.userId, userId));
+
+    // 6. Delete existing goals
+    await db
+      .delete(goalTable)
+      .where(eq(goalTable.userId, userId));
+
+    // 7. Reset live timer status & user preferences to defaults in user table
     await db
       .update(userTable)
       .set({
-        pendingEmail: cleanEmail,
+        isFocusing: false,
+        focusingStartedAt: null,
+        timezone: "UTC",
+        language: "en",
+        marketingEmails: false,
+        securityEmails: true,
         updatedAt: new Date(),
       })
-      .where(eq(userTable.id, user.id));
+      .where(eq(userTable.id, userId));
 
+    // 8. Re-initialize default goals (2h/day, 15h/week, 60h/month)
+    await db.insert(goalTable).values({
+      id: crypto.randomUUID(),
+      userId,
+      hoursPerDay: 2,
+      hoursPerWeek: 15,
+      hoursPerMonth: 60,
+    });
+
+    // 9. Re-initialize default streak (0 streak, 1 freeze count)
+    await db.insert(streakTable).values({
+      id: crypto.randomUUID(),
+      userId,
+      currentStreak: 0,
+      longestStreak: 0,
+      freezeCount: 1,
+      freezeUsedThisMonth: false,
+    });
+
+    // 10. Revalidate all page routes to purge stale server caches
+    revalidatePath("/dashboard");
     revalidatePath("/profile");
+    revalidatePath("/timer");
+    revalidatePath("/groups");
+    revalidatePath("/leaderboard");
+
     return { success: true };
   } catch (error: any) {
-    return { success: false, error: error.message || "Failed to request email change." };
+    console.error("resetAllDataAction error:", error);
+    return { success: false, error: error.message || "Failed to reset data." };
   }
 }
 
-// 4. Cancel Email Change
-export async function cancelEmailChangeAction() {
+// 4. Delete Account (deletes user account immediately using Better Auth API)
+export async function deleteAccountAction() {
   try {
-    const user = await getSessionUser();
-
-    await db
-      .update(userTable)
-      .set({
-        pendingEmail: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(userTable.id, user.id));
-
-    revalidatePath("/profile");
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Failed to cancel email change." };
-  }
-}
-
-// 5. Delete Account (validates password if email/password user, then deletes user)
-export async function deleteAccountAction(password?: string) {
-  try {
-    const user = await getSessionUser();
     const reqHeaders = await headers();
-
-    // Check linked accounts to see if user has a password (credential provider)
-    const accounts = await db
-      .select()
-      .from(accountTable)
-      .where(eq(accountTable.userId, user.id));
-    
-    const isCredentialUser = accounts.some((acc) => acc.providerId === "credential");
-
-    // If they use email/password, they must provide and verify their password
-    if (isCredentialUser) {
-      if (!password) {
-        return { success: false, error: "Password is required to confirm account deletion." };
-      }
-
-      try {
-        const verified = await auth.api.verifyPassword({
-          headers: reqHeaders,
-          body: {
-            password,
-          },
-        });
-        if (!verified) {
-          return { success: false, error: "Incorrect password." };
-        }
-      } catch (err) {
-        return { success: false, error: "Incorrect password." };
-      }
-    }
 
     // Delete user using Better Auth API (will drop user, sessions, accounts, and notes due to cascade)
     await auth.api.deleteUser({
@@ -186,7 +182,7 @@ export async function deleteAccountAction(password?: string) {
   }
 }
 
-// 6. Update Focus Goals
+// 5. Update Focus Goals
 export async function updateGoalsAction(data: {
   hoursPerDay?: number;
   hoursPerWeek?: number;

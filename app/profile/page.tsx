@@ -38,11 +38,6 @@ export default async function ProfilePage() {
     redirect("/signin");
   }
 
-  // Redirect to verify-email if user's email is not verified
-  if (!session.user.emailVerified) {
-    redirect(`/verify-email?email=${encodeURIComponent(session.user.email)}`);
-  }
-
   const userId = session.user.id;
   const userTimezone = session.user.timezone || "UTC";
   const todayStart = getStartOfPeriodInUTC("day", userTimezone);
@@ -63,7 +58,7 @@ export default async function ProfilePage() {
     .as("uma");
 
   // Run all database calls concurrently to reduce round-trip latencies
-  const [_, accounts, streakRes, sessionStatsRes, aheadUsers] = await Promise.all([
+  const [, accounts, streakRes, sessionStatsRes, aheadUsers] = await Promise.all([
     ensureGoalAndStreak(userId),
     db
       .select()

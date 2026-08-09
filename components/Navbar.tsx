@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useState, useEffect } from "react";
@@ -8,16 +9,13 @@ import {
   Menu, 
   X, 
   LogOut, 
-  User, 
   LayoutDashboard, 
   Home, 
-  ChevronDown, 
-  Info, 
-  DollarSign, 
   Timer, 
   Users, 
   Trophy,
-  Settings
+  Settings,
+  ArrowRight
 } from "lucide-react";
 import RankBadge from "@/components/RankBadge";
 
@@ -28,6 +26,7 @@ function NavbarContent() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [rankStats, setRankStats] = useState<{ monthlyHours: number } | null>(null);
+  const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
     if (session) {
@@ -97,7 +96,7 @@ function NavbarContent() {
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string, isProtected: boolean) => {
     if (isProtected && !session) {
       e.preventDefault();
-      router.push("/signup");
+      router.push("/signin");
     }
   };
 
@@ -180,8 +179,14 @@ function NavbarContent() {
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                     className="relative flex items-center justify-center h-8 w-8 rounded-full border border-border bg-[#111113] hover:bg-[#202024] hover:border-accent/40 transition-all cursor-pointer overflow-hidden shrink-0 shadow-[0_2px_10px_rgba(0,0,0,0.3)]"
                   >
-                    {session.user.image ? (
-                      <img src={session.user.image} alt={session.user.name || "User"} className="h-full w-full object-cover" />
+                    {session.user.image && !imageError ? (
+                      <img
+                        src={session.user.image}
+                        alt={session.user.name || "User"}
+                        referrerPolicy="no-referrer"
+                        onError={() => setImageError(true)}
+                        className="h-full w-full object-cover"
+                      />
                     ) : (
                       <div className="h-full w-full flex items-center justify-center bg-accent/10 text-accent font-black text-xs">
                         {session.user.name ? session.user.name.charAt(0).toUpperCase() : "U"}
@@ -197,8 +202,14 @@ function NavbarContent() {
                         <div className="flex items-center justify-between gap-3 p-5 border-b border-border/60">
                           <div className="flex items-center gap-3.5 overflow-hidden">
                             <div className="h-11 w-11 rounded-full border border-border/80 overflow-hidden shrink-0 bg-[#111113]">
-                              {session.user.image ? (
-                                <img src={session.user.image} alt={session.user.name || "User"} className="h-full w-full object-cover" />
+                              {session.user.image && !imageError ? (
+                                <img
+                                  src={session.user.image}
+                                  alt={session.user.name || "User"}
+                                  referrerPolicy="no-referrer"
+                                  onError={() => setImageError(true)}
+                                  className="h-full w-full object-cover"
+                                />
                               ) : (
                                 <div className="h-full w-full flex items-center justify-center bg-accent/10 text-accent font-black text-sm">
                                   {session.user.name ? session.user.name.charAt(0).toUpperCase() : "U"}
@@ -207,6 +218,9 @@ function NavbarContent() {
                             </div>
                             <div className="overflow-hidden">
                               <p className="text-sm font-bold text-foreground truncate leading-tight">{session.user.name}</p>
+                              {session.user.username && (
+                                <p className="text-[11.5px] text-accent font-bold truncate leading-tight mt-1">@{session.user.username}</p>
+                              )}
                               <p className="text-xs text-muted-foreground truncate leading-tight mt-1">{session.user.email}</p>
                             </div>
                           </div>
@@ -243,20 +257,13 @@ function NavbarContent() {
                   )}
                 </div>
               ) : (
-                <div className="flex items-center gap-2.5">
-                  <Link
-                    href="/signin"
-                    className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-border bg-[#111113] text-muted-foreground hover:text-foreground hover:bg-[#1E1E22] transition-all"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    href="/signup"
-                    className="px-3.5 py-1.5 rounded-lg bg-accent text-xs font-extrabold text-neutral-950 hover:bg-[#10b981] shadow-sm transition-all"
-                  >
-                    Get Started
-                  </Link>
-                </div>
+                <Link
+                  href="/signin"
+                  className="px-3.5 py-1.5 rounded-lg bg-accent text-xs font-extrabold text-neutral-950 hover:bg-[#10b981] hover:scale-[1.02] active:scale-[0.98] shadow-sm transition-all flex items-center gap-1.5"
+                >
+                  <span>Get Started</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </Link>
               )}
             </div>
           </div>
@@ -310,22 +317,14 @@ function NavbarContent() {
                   <span>Logout</span>
                 </button>
               ) : (
-                <>
-                  <Link
-                    href="/signin"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="px-4 py-2 text-xs font-semibold rounded-lg border border-border text-muted-foreground hover:text-foreground text-center flex-1"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    href="/signup"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="px-4 py-2 text-xs font-extrabold rounded-lg bg-accent text-neutral-950 text-center flex-1 hover:bg-[#10b981] transition-colors"
-                  >
-                    Get Started
-                  </Link>
-                </>
+                <Link
+                  href="/signin"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="px-4 py-2 text-xs font-extrabold rounded-lg bg-accent text-neutral-950 text-center flex-1 hover:bg-[#10b981] transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <span>Get Started</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </Link>
               )}
             </div>
           </div>

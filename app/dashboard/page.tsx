@@ -29,11 +29,6 @@ export default async function DashboardPage() {
     redirect("/signin");
   }
 
-  // Redirect to verify-email if user's email is not verified
-  if (!session.user.emailVerified) {
-    redirect(`/verify-email?email=${encodeURIComponent(session.user.email)}`);
-  }
-
   const pageEnd = performance.now();
   console.log(
     `[DASHBOARD PAGE PERF] Session retrieve: ${(sessionEnd - sessionStart).toFixed(1)}ms | ` +

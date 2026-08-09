@@ -1,18 +1,17 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authClient, signOut } from "@/lib/auth-client";
 import { 
-  User, Mail, Lock, Settings, Trash2, Loader2, 
-  CheckCircle, AlertCircle, Clock, X, ShieldAlert,
-  Eye, EyeOff, Flame
+  User, Settings, Trash2, Loader2, 
+  CheckCircle, AlertCircle, X, ShieldAlert, RotateCcw
 } from "lucide-react";
 import { 
   checkUsernameAvailability, 
-  requestEmailChangeAction, 
-  cancelEmailChangeAction, 
-  deleteAccountAction
+  deleteAccountAction,
+  resetAllDataAction
 } from "@/actions/profile";
 
 interface SettingsClientProps {
@@ -36,24 +35,12 @@ interface SettingsClientProps {
 
 export default function SettingsClient({ 
   userSession, 
-  providers,
-  profileStats 
 }: SettingsClientProps) {
   const router = useRouter();
   const { user } = userSession;
 
-  const stats = useMemo(() => profileStats || {
-    todayHours: 0,
-    weekHours: 0,
-    monthHours: 0,
-    lifetimeHours: 0,
-    streak: { currentStreak: 0, longestStreak: 0, freezeCount: 1, freezeUsedThisMonth: false },
-    leaderboardRank: 10,
-    isGrandmaster: false,
-  }, [profileStats]);
-
-  // Active Tab State
-  const [activeTab, setActiveTab] = useState<"profile" | "email-password" | "danger">("profile");
+  // Active Tab State: Profile, Reset Data, or Danger Zone (Delete Account)
+  const [activeTab, setActiveTab] = useState<"profile" | "reset" | "danger">("profile");
 
   // Custom Toast State
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
@@ -76,6 +63,35 @@ export default function SettingsClient({
   const [username, setUsername] = useState(user.username || "");
   const [usernameStatus, setUsernameStatus] = useState<{ available?: boolean; error?: string; checking?: boolean }>({});
   const [savingProfile, setSavingProfile] = useState(false);
+  const [changingGoogle, setChangingGoogle] = useState(false);
+  const [imageError, setImageError] = useState(false);
+
+  const handleChangeGoogleAccount = async () => {
+    if (
+      !window.confirm(
+        "Changing your Google account will disconnect your current Google link and redirect you to Google to select your new account. Please complete the flow to avoid losing access to your profile. Do you want to proceed?"
+      )
+    ) {
+      return;
+    }
+
+    setChangingGoogle(true);
+    try {
+      // 1. Unlink the current Google account
+      await authClient.unlinkAccount({
+        providerId: "google",
+      });
+
+      // 2. Redirect to Google OAuth to link the new account
+      await authClient.linkSocial({
+        provider: "google",
+        callbackURL: window.location.origin + "/profile",
+      });
+    } catch (err: any) {
+      showToast(err.message || "Failed to initiate Google account change.", "error");
+      setChangingGoogle(false);
+    }
+  };
 
   // Debounced Username availability check
   useEffect(() => {
@@ -96,8 +112,6 @@ export default function SettingsClient({
 
     return () => clearTimeout(delayDebounceFn);
   }, [username, user.username]);
-
-
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,166 +148,38 @@ export default function SettingsClient({
   };
 
   // ----------------------------------------------------
-  // Tab 2: Email & Password States & Functions
+  // Tab 2: Reset All Data States & Functions
   // ----------------------------------------------------
-  const [newEmail, setNewEmail] = useState("");
-  const [pendingEmailState, setPendingEmailState] = useState(user.pendingEmail || null);
-  const [requestingEmail, setRequestingEmail] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [savingPassword, setSavingPassword] = useState(false);
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [resetConfirmedChecked, setResetConfirmedChecked] = useState(false);
+  const [resettingData, setResettingData] = useState(false);
 
-  const isGoogleUser = providers.includes("google") && !providers.includes("credential");
-  const isLinkedUser = providers.includes("google") && providers.includes("credential");
-
-  const passwordStrength = useMemo(() => {
-    if (!newPassword) return { score: 0, label: "Empty", color: "bg-border" };
-    let score = 0;
-    if (newPassword.length >= 8) score++;
-    if (/[A-Z]/.test(newPassword)) score++;
-    if (/[0-9]/.test(newPassword)) score++;
-    if (/[^A-Za-z0-9]/.test(newPassword)) score++;
-
-    switch (score) {
-      case 1: return { score, label: "Weak", color: "bg-error" };
-      case 2: return { score, label: "Medium", color: "bg-warning" };
-      case 3: return { score, label: "Good", color: "bg-accent" };
-      case 4: return { score, label: "Strong", color: "bg-success" };
-      default: return { score: 0, label: "Too Short", color: "bg-error" };
-    }
-  }, [newPassword]);
-
-  const handleRequestEmailChange = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newEmail.trim()) {
-      showToast("Please enter a valid email address.", "error");
+  const handleResetData = async () => {
+    if (!resetConfirmedChecked) {
+      showToast("Please check the confirmation box.", "error");
       return;
     }
 
-    setRequestingEmail(true);
+    setResettingData(true);
     try {
-      // 1. Run Server Action validation & set pendingEmail in database
-      const res = await requestEmailChangeAction(newEmail.trim());
+      const res = await resetAllDataAction();
       if (!res.success) {
-        throw new Error(res.error || "Email already in use.");
+        throw new Error(res.error || "Reset failed.");
       }
 
-      // 2. Trigger Better Auth Client changeEmail flow which fires the verification email
-      const { error: changeError } = await authClient.changeEmail({
-        newEmail: newEmail.trim().toLowerCase(),
-        callbackURL: `${window.location.origin}/profile`,
-      });
-
-      if (changeError) {
-        // Revert database pendingEmail if auth client fails
-        await cancelEmailChangeAction();
-        throw new Error(changeError.message || "Failed to trigger verification email.");
-      }
-
-      setPendingEmailState(newEmail.trim().toLowerCase());
-      setNewEmail("");
-      showToast("Verification email sent to new address! Check server console.", "success");
+      showToast("All application data successfully reset!", "success");
+      setShowResetModal(false);
+      setResetConfirmedChecked(false);
+      
+      // Refresh router and re-fetch page data immediately
       router.refresh();
+      setTimeout(() => {
+        window.location.reload();
+      }, 800);
     } catch (err: any) {
-      showToast(err.message || "Failed to request email change.", "error");
+      showToast(err.message || "Failed to reset application data.", "error");
     } finally {
-      setRequestingEmail(false);
-    }
-  };
-
-  const handleCancelEmailChange = async () => {
-    setRequestingEmail(true);
-    try {
-      const res = await cancelEmailChangeAction();
-      if (!res.success) {
-        throw new Error(res.error);
-      }
-      setPendingEmailState(null);
-      showToast("Pending email change cancelled.", "success");
-      router.refresh();
-    } catch (err: any) {
-      showToast(err.message || "Failed to cancel request.", "error");
-    } finally {
-      setRequestingEmail(false);
-    }
-  };
-
-  const handleResendVerification = async () => {
-    if (!pendingEmailState) return;
-    setRequestingEmail(true);
-    try {
-      const { error: changeError } = await authClient.changeEmail({
-        newEmail: pendingEmailState,
-        callbackURL: `${window.location.origin}/profile`,
-      });
-
-      if (changeError) {
-        throw new Error(changeError.message);
-      }
-
-      showToast("Verification email resent! Check server console.", "success");
-    } catch (err: any) {
-      showToast(err.message || "Failed to resend verification.", "error");
-    } finally {
-      setRequestingEmail(false);
-    }
-  };
-
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isGoogleUser && !currentPassword) {
-      showToast("Current password is required.", "error");
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      showToast("New password must be at least 8 characters.", "error");
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      showToast("Passwords do not match.", "error");
-      return;
-    }
-
-    setSavingPassword(true);
-    try {
-      let error = null;
-
-      if (isGoogleUser) {
-        // Create password for Google-only users
-        const { error: linkError } = await authClient.changePassword({
-          newPassword: newPassword,
-          // If they don't have a password, they pass currentPassword as empty
-          currentPassword: "",
-          revokeOtherSessions: true,
-        });
-        error = linkError;
-      } else {
-        // Change password for standard users
-        const { error: changeError } = await authClient.changePassword({
-          currentPassword: currentPassword,
-          newPassword: newPassword,
-          revokeOtherSessions: true,
-        });
-        error = changeError;
-      }
-
-      if (error) {
-        throw new Error(error.message || "Failed to update password.");
-      }
-
-      showToast("Password updated successfully!", "success");
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      router.refresh();
-    } catch (err: any) {
-      showToast(err.message || "Failed to update password.", "error");
-    } finally {
-      setSavingPassword(false);
+      setResettingData(false);
     }
   };
 
@@ -301,30 +187,24 @@ export default function SettingsClient({
   // Tab 3: Account Deletion (Danger Zone)
   // ----------------------------------------------------
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deletePassword, setDeletePassword] = useState("");
   const [deleteConfirmedChecked, setDeleteConfirmedChecked] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
 
   const handleDeleteAccount = async () => {
-    if (!isGoogleUser && !deletePassword) {
-      showToast("Please enter your password to confirm.", "error");
-      return;
-    }
-
-    if (isGoogleUser && !deleteConfirmedChecked) {
+    if (!deleteConfirmedChecked) {
       showToast("Please check the confirmation box.", "error");
       return;
     }
 
     setDeletingAccount(true);
     try {
-      // 1. Run server action to verify password (if credential user) and delete user
-      const res = await deleteAccountAction(isGoogleUser ? undefined : deletePassword);
+      // Run server action to delete user
+      const res = await deleteAccountAction();
       if (!res.success) {
-        throw new Error(res.error || "Password verification failed.");
+        throw new Error(res.error || "Account deletion failed.");
       }
 
-      // 2. Logout on the client side
+      // Logout on the client side
       await signOut();
       
       showToast("Account successfully deleted.", "success");
@@ -368,7 +248,7 @@ export default function SettingsClient({
             <span>Account Management</span>
           </h1>
           <p className="text-muted-foreground text-xs mt-1">
-            Configure profile credentials, security credentials, and user parameters.
+            Configure profile credentials and user parameters.
           </p>
         </div>
 
@@ -388,17 +268,20 @@ export default function SettingsClient({
               <User className="h-4 w-4" />
               <span>Profile Info</span>
             </button>
+
+            {/* NEW: Reset All Data Tab (Positioned between Profile Info and Delete Account) */}
             <button
-              onClick={() => setActiveTab("email-password")}
+              onClick={() => setActiveTab("reset")}
               className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all text-left whitespace-nowrap cursor-pointer ${
-                activeTab === "email-password" 
-                  ? "bg-accent/10 border border-accent/20 text-foreground" 
+                activeTab === "reset" 
+                  ? "bg-amber-500/10 border border-amber-500/20 text-amber-400" 
                   : "text-muted-foreground hover:text-foreground hover:bg-white/5 border border-transparent"
               }`}
             >
-              <Mail className="h-4 w-4" />
-              <span>Email & Password</span>
+              <RotateCcw className="h-4 w-4" />
+              <span>Reset All Data</span>
             </button>
+
             <button
               onClick={() => setActiveTab("danger")}
               className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-xs font-bold transition-all text-left whitespace-nowrap text-error hover:bg-error/5 cursor-pointer ${
@@ -420,8 +303,18 @@ export default function SettingsClient({
               <div className="premium-card p-6 sm:p-8 space-y-6 animate-fade-in bg-card">
                 {/* Clean Professional Profile Header */}
                 <div className="flex flex-col sm:flex-row items-center gap-5 pb-6 border-b border-border/60">
-                  <div className="h-16 w-16 rounded-full bg-accent/10 border border-accent/20 flex items-center justify-center text-xl font-bold text-accent select-none">
-                    {(fullName || user.name || user.email || "?").charAt(0).toUpperCase()}
+                  <div className="h-16 w-16 rounded-full overflow-hidden border border-accent/20 bg-[#111113] flex items-center justify-center text-xl font-bold text-accent select-none shrink-0 shadow-md">
+                    {user.image && !imageError ? (
+                      <img
+                        src={user.image}
+                        alt={user.name || "Avatar"}
+                        referrerPolicy="no-referrer"
+                        onError={() => setImageError(true)}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      (fullName || user.name || user.email || "?").charAt(0).toUpperCase()
+                    )}
                   </div>
                   <div className="text-center sm:text-left space-y-1">
                     <h3 className="text-lg font-black text-foreground tracking-tight">
@@ -435,25 +328,64 @@ export default function SettingsClient({
                   </div>
                 </div>
 
-                {/* Read Only Meta Info */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 rounded-lg bg-[#0E0E10] border border-border text-xs leading-relaxed space-y-1 md:space-y-0">
-                  <div className="space-y-1.5">
-                    <span className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider">Registered Email</span>
-                    <p className="text-foreground flex items-center gap-2 truncate">
-                      <span>{user.email}</span>
-                      {user.emailVerified ? (
-                        <span className="text-[9px] font-bold bg-success/10 border border-success/20 text-success px-1.5 py-0.5 rounded">Verified</span>
-                      ) : (
-                        <span className="text-[9px] font-bold bg-warning/10 border border-warning/20 text-warning px-1.5 py-0.5 rounded">Unverified</span>
-                      )}
-                    </p>
+                {/* Connected Identity Info Panel */}
+                <div className="rounded-xl border border-border bg-[#0E0E10] p-5 space-y-4 text-xs">
+                  {/* Row 1: Email */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/50">
+                    <div className="space-y-1">
+                      <span className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider">Registered Email</span>
+                      <p className="text-sm font-semibold text-foreground truncate max-w-[280px] sm:max-w-md">
+                        {user.email}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 bg-success/10 border border-success/20 text-success px-2.5 py-1 rounded-lg text-[9px] font-bold uppercase tracking-wider shrink-0 w-fit">
+                      <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
+                      <span>Verified via Google</span>
+                    </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <span className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider">Account Creation Date</span>
-                    <p className="text-foreground font-mono">
-                      {user.createdAt ? new Date(user.createdAt).toLocaleString() : "6/18/2026, 7:17:20 PM"}
-                    </p>
+                  {/* Row 2: Auth Provider & Change Account */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                    <div className="space-y-1">
+                      <span className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider">Authentication Provider</span>
+                      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                        <svg className="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24">
+                          <path
+                            fill="#4285F4"
+                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                          />
+                          <path
+                            fill="#34A853"
+                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                          />
+                          <path
+                            fill="#FBBC05"
+                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                          />
+                          <path
+                            fill="#EA4335"
+                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                          />
+                        </svg>
+                        <span>Google OAuth</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleChangeGoogleAccount}
+                      disabled={changingGoogle}
+                      className="px-3.5 py-2 rounded-lg border border-border bg-[#141416] hover:bg-[#1C1C1F] hover:border-zinc-700 text-[10px] font-bold text-zinc-300 uppercase tracking-widest transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50 hover:scale-[1.01] active:scale-[0.99]"
+                    >
+                      {changingGoogle ? (
+                        <>
+                          <Loader2 className="h-3 w-3 animate-spin text-zinc-400" />
+                          <span>Updating...</span>
+                        </>
+                      ) : (
+                        <span>Change Account</span>
+                      )}
+                    </button>
                   </div>
                 </div>
 
@@ -465,15 +397,20 @@ export default function SettingsClient({
                       <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
                         Full Name / Display Name
                       </label>
-                      <input
-                        type="text"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        placeholder="John Doe"
-                        disabled={savingProfile}
-                        className="premium-input w-full px-3.5 py-2.5 text-sm"
-                      />
-                      <p className="text-[10px] text-zinc-500 font-medium">
+                      <div className="relative flex items-center">
+                        <span className="absolute left-3.5 text-muted-foreground/60 pointer-events-none">
+                          <User className="h-4 w-4" />
+                        </span>
+                        <input
+                          type="text"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="John Doe"
+                          disabled={savingProfile}
+                          className="premium-input w-full pl-10 pr-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <p className="text-[10px] text-zinc-500 font-medium mt-1">
                         This name will be displayed on the dashboard, leaderboards, and group sessions.
                       </p>
                     </div>
@@ -501,15 +438,20 @@ export default function SettingsClient({
                           </span>
                         )}
                       </div>
-                      <input
-                        type="text"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s/g, ""))}
-                        placeholder="johndoe"
-                        disabled={savingProfile}
-                        className="premium-input w-full px-3.5 py-2.5 text-sm"
-                      />
-                      <p className="text-[10px] text-zinc-500 font-medium">
+                      <div className="relative flex items-center">
+                        <span className="absolute left-3.5 text-muted-foreground/50 font-mono text-sm pointer-events-none select-none">
+                          @
+                        </span>
+                        <input
+                          type="text"
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s/g, ""))}
+                          placeholder="johndoe"
+                          disabled={savingProfile}
+                          className="premium-input w-full pl-9 pr-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <p className="text-[10px] text-zinc-500 font-medium mt-1">
                         Your unique profile identifier. Alphanumeric characters only, no spaces.
                       </p>
                     </div>
@@ -535,226 +477,62 @@ export default function SettingsClient({
               </div>
             )}
 
-            {/* TAB 2: EMAIL & PASSWORD */}
-            {activeTab === "email-password" && (
-              <div className="space-y-6 animate-fade-in">
-                
-                {/* Email Management Card */}
-                <div className="premium-card p-6 sm:p-8 space-y-6">
-                  <h3 className="text-sm font-bold text-foreground border-b border-border/60 pb-3 flex items-center gap-2">
-                    <Mail className="h-4.5 w-4.5 text-accent" />
-                    <span>Email Management</span>
-                  </h3>
+            {/* TAB 2: RESET ALL DATA */}
+            {activeTab === "reset" && (
+              <div className="premium-card p-6 sm:p-8 border-amber-500/20 space-y-6 animate-fade-in bg-card">
+                <h3 className="text-sm font-bold text-amber-400 border-b border-amber-500/20 pb-3 flex items-center gap-2">
+                  <RotateCcw className="h-4.5 w-4.5" />
+                  <span>Reset All Application Data</span>
+                </h3>
 
-                  {pendingEmailState ? (
-                    <div className="space-y-4">
-                      <div className="p-4 rounded-lg border border-warning/20 bg-warning/5 text-xs space-y-3">
-                        <div className="flex items-start gap-2.5 text-warning font-bold">
-                          <Clock className="h-4.5 w-4.5 shrink-0 text-warning" />
-                          <span>Pending Email Change Request</span>
-                        </div>
-                        <p className="text-muted-foreground leading-relaxed">
-                          We have sent a verification code link to the address <span className="font-semibold text-foreground select-all">{pendingEmailState}</span>. 
-                          The email address will not be updated until you click the link to confirm ownership.
-                        </p>
-                        <div className="p-2.5 rounded bg-white/5 border border-border font-mono text-[10px] text-muted-foreground leading-normal">
-                          <strong>Sandbox notice:</strong> Since actual emails are mock logs, open your **backend server console terminal** to copy the verification link.
-                        </div>
-                      </div>
+                <div className="space-y-5">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Resetting your data completely wipes your personal workspace telemetry, focus history, session logs, analytics, streak, custom labels, and group memberships — allowing you to start completely fresh.
+                  </p>
 
-                      <div className="flex flex-col sm:flex-row items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={handleResendVerification}
-                          disabled={requestingEmail}
-                          className="btn-primary w-full sm:w-auto py-2 text-xs font-semibold"
-                        >
-                          {requestingEmail ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <span>Resend Verification Email</span>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleCancelEmailChange}
-                          disabled={requestingEmail}
-                          className="btn-secondary w-full sm:w-auto py-2 text-xs font-semibold text-error hover:bg-error/5 border-error/20"
-                        >
-                          {requestingEmail ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <span>Cancel Change Request</span>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleRequestEmailChange} className="space-y-4">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                        <div className="space-y-1.5">
-                          <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                            New Email Address
-                          </label>
-                          <input
-                            type="email"
-                            value={newEmail}
-                            onChange={(e) => setNewEmail(e.target.value)}
-                            placeholder="new-email@domain.com"
-                            disabled={requestingEmail}
-                            className="premium-input w-full px-3 py-2 text-sm"
-                          />
-                        </div>
-                        <button
-                          type="submit"
-                          disabled={requestingEmail || !newEmail}
-                          className="btn-primary py-2 px-5 text-xs font-semibold h-[38px] flex items-center justify-center"
-                        >
-                          {requestingEmail ? (
-                            <>
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              <span>Requesting...</span>
-                            </>
-                          ) : (
-                            <span>Request Email Change</span>
-                          )}
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                </div>
-
-                {/* Password Management Card */}
-                <div className="premium-card p-6 sm:p-8 space-y-6">
-                  <h3 className="text-sm font-bold text-foreground border-b border-border/60 pb-3 flex items-center gap-2">
-                    <Lock className="h-4.5 w-4.5 text-accent" />
-                    <span>Password Management</span>
-                  </h3>
-
-                  {isGoogleUser ? (
-                    <div className="p-4 rounded-lg border border-border bg-[#0E0E10] text-xs space-y-3 leading-relaxed">
-                      <div className="flex items-center gap-2 text-foreground font-bold">
-                        <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
-                          <path
-                            fill="#EA4335"
-                            d="M12.24 10.285V14.4h6.887c-.648 2.41-2.519 4.13-5.136 4.13A5.4 5.4 0 0 1 8.53 13.07a5.4 5.4 0 0 1 5.46-5.46c1.45 0 2.75.56 3.73 1.48l3.12-3.12C18.88 4.09 16.59 3 14 3 8.53 3 4 7.53 4 13s4.53 10 10 10c5.36 0 9.87-3.87 9.87-10 0-.6-.06-1.12-.13-1.715z"
-                          />
-                        </svg>
-                        <span>Managed via Google Authentication</span>
-                      </div>
-                      <p className="text-muted-foreground">
-                        Your account is currently using Google single sign-on (SSO). You do not have a local password set up. 
-                        If you want, you can create a password below to allow email/password logging as well.
-                      </p>
-                    </div>
-                  ) : isLinkedUser && (
-                    <div className="p-3.5 rounded-lg border border-success/20 bg-success/5 text-[11px] text-success leading-relaxed flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 shrink-0" />
-                      <span>Your account is linked with Google SSO and has a local password configured.</span>
-                    </div>
-                  )}
-
-                  <form onSubmit={handleChangePassword} className="space-y-4">
-                    {!isGoogleUser && (
-                      <div className="space-y-1.5">
-                        <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                          Current Password
-                        </label>
-                        <input
-                          type="password"
-                          value={currentPassword}
-                          onChange={(e) => setCurrentPassword(e.target.value)}
-                          placeholder="••••••••"
-                          disabled={savingPassword}
-                          className="premium-input w-full px-3 py-2 text-sm"
-                        />
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-1.5">
-                        <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                          {isGoogleUser ? "Create Password" : "New Password"}
-                        </label>
-                        <div className="relative">
-                          <input
-                            type={showPassword ? "text" : "password"}
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            placeholder="••••••••"
-                            disabled={savingPassword}
-                            className="premium-input w-full px-3 pr-10 py-2 text-sm"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground cursor-pointer"
-                          >
-                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                          </button>
-                        </div>
-
-                        {newPassword && (
-                          <div className="space-y-1.5 pt-1">
-                            <div className="flex items-center justify-between text-[10px]">
-                              <span className="text-muted-foreground">Strength:</span>
-                              <span className="font-bold text-foreground">{passwordStrength.label}</span>
-                            </div>
-                            <div className="grid grid-cols-4 gap-1.5 h-1">
-                              {[1, 2, 3, 4].map((idx) => (
-                                <div
-                                  key={idx}
-                                  className={`h-full rounded-full transition-all ${
-                                    idx <= passwordStrength.score ? passwordStrength.color : "bg-white/5"
-                                  }`}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                          Confirm Password
-                        </label>
-                        <input
-                          type={showPassword ? "text" : "password"}
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          placeholder="••••••••"
-                          disabled={savingPassword}
-                          className="premium-input w-full px-3 py-2 text-sm"
-                        />
-                      </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20 space-y-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block">
+                        What Remains Unchanged
+                      </span>
+                      <ul className="space-y-1 text-zinc-300 text-[11px] list-disc list-inside">
+                        <li>Your Google / Gmail Login</li>
+                        <li>Vecvici Account Access & Credentials</li>
+                        <li>Profile Name & Username</li>
+                      </ul>
                     </div>
 
-                    <div className="flex justify-end pt-2">
-                      <button
-                        type="submit"
-                        disabled={savingPassword || !newPassword || !confirmPassword}
-                        className="btn-primary py-2 px-5 text-xs font-semibold"
-                      >
-                        {savingPassword ? (
-                          <>
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            <span>Saving password...</span>
-                          </>
-                        ) : (
-                          <span>{isGoogleUser ? "Create Password Credential" : "Change Password"}</span>
-                        )}
-                      </button>
+                    <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 space-y-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">
+                        What Will Be Wiped & Reset
+                      </span>
+                      <ul className="space-y-1 text-zinc-300 text-[11px] list-disc list-inside">
+                        <li>Focus Sessions & Telemetry Logs</li>
+                        <li>Streaks, Goals & Heatmap Stats</li>
+                        <li>Custom Category Labels</li>
+                        <li>Group Memberships & Created Groups</li>
+                      </ul>
                     </div>
-                  </form>
+                  </div>
+
+                  <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs leading-relaxed">
+                    <strong>Note:</strong> After resetting, your dashboard, timer, analytics, and group lists will immediately reflect a clean, fresh-user state.
+                  </div>
+
+                  <div className="pt-2">
+                    <button
+                      onClick={() => setShowResetModal(true)}
+                      className="px-5 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold transition-all cursor-pointer shadow-sm hover:scale-[1.01] active:scale-[0.99] flex items-center gap-2"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      <span>Reset All Application Data</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
 
-
-
-
-
-            {/* TAB 5: DANGER ZONE */}
+            {/* TAB 3: DANGER ZONE */}
             {activeTab === "danger" && (
               <div className="premium-card p-6 sm:p-8 border-error/20 space-y-6 animate-fade-in">
                 <h3 className="text-sm font-bold text-error border-b border-error/20 pb-3 flex items-center gap-2">
@@ -789,6 +567,81 @@ export default function SettingsClient({
 
       </div>
 
+      {/* Reset Data Confirmation Modal Overlay */}
+      {showResetModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-[440px] premium-card p-8 border border-amber-500/30 space-y-6 shadow-2xl relative bg-[#101012]">
+            <button 
+              onClick={() => {
+                setShowResetModal(false);
+                setResetConfirmedChecked(false);
+              }}
+              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="text-center space-y-3">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-400 shadow-sm">
+                <RotateCcw className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-md font-bold text-foreground tracking-tight">Reset All Application Data?</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  This will clear all your focus history, telemetry, analytics, streak, and group memberships. Your Google login remains active.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <label className="flex items-start gap-2.5 p-3.5 rounded-xl border border-border bg-[#0E0E10] cursor-pointer group hover:border-zinc-700 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={resetConfirmedChecked}
+                  onChange={(e) => setResetConfirmedChecked(e.target.checked)}
+                  disabled={resettingData}
+                  className="h-4.5 w-4.5 rounded border-border bg-[#111113] text-amber-500 focus:ring-amber-500 accent-amber-500 mt-0.5"
+                />
+                <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors leading-relaxed">
+                  I understand that resetting my application data will erase all my focus history and cannot be undone.
+                </span>
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <button
+                onClick={handleResetData}
+                disabled={resettingData || !resetConfirmedChecked}
+                className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2 shadow-md"
+              >
+                {resettingData ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-950" />
+                    <span>Resetting Application Data...</span>
+                  </>
+                ) : (
+                  <>
+                    <RotateCcw className="h-4 w-4" />
+                    <span>Yes, Reset All My Data</span>
+                  </>
+                )}
+              </button>
+              <button
+                onClick={() => {
+                  setShowResetModal(false);
+                  setResetConfirmedChecked(false);
+                }}
+                disabled={resettingData}
+                className="btn-secondary w-full py-2.5 text-xs font-semibold border-none bg-transparent hover:bg-white/5"
+              >
+                Cancel
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
       {/* Account Deletion Confirmation Modal Overlay */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
@@ -796,7 +649,6 @@ export default function SettingsClient({
             <button 
               onClick={() => {
                 setShowDeleteModal(false);
-                setDeletePassword("");
                 setDeleteConfirmedChecked(false);
               }}
               className="absolute top-4 right-4 text-muted-foreground hover:text-foreground cursor-pointer"
@@ -811,52 +663,31 @@ export default function SettingsClient({
               <div className="space-y-1">
                 <h3 className="text-md font-bold text-foreground tracking-tight">Are you absolutely sure?</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  This action cannot be undone. To proceed, please confirm your identity.
+                  This action cannot be undone. To proceed, please confirm.
                 </p>
               </div>
             </div>
 
             {/* Inputs based on auth provider */}
             <div className="space-y-4">
-              {isGoogleUser ? (
-                <label className="flex items-start gap-2.5 p-3 rounded-lg border border-border bg-[#0E0E10] cursor-pointer group">
-                  <input
-                    type="checkbox"
-                    checked={deleteConfirmedChecked}
-                    onChange={(e) => setDeleteConfirmedChecked(e.target.checked)}
-                    disabled={deletingAccount}
-                    className="h-4.5 w-4.5 rounded border-border bg-[#111113] text-error focus:ring-error accent-error mt-0.5"
-                  />
-                  <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors leading-relaxed">
-                    I understand that deleting my profile is permanent and irreversible.
-                  </span>
-                </label>
-              ) : (
-                <div className="space-y-1.5 text-left">
-                  <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                    Confirm Password
-                  </label>
-                  <div className="relative">
-                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-muted-foreground/60">
-                      <Lock className="h-4 w-4" />
-                    </span>
-                    <input
-                      type="password"
-                      value={deletePassword}
-                      onChange={(e) => setDeletePassword(e.target.value)}
-                      placeholder="••••••••"
-                      disabled={deletingAccount}
-                      className="premium-input w-full pl-9 pr-3 py-2 text-sm"
-                    />
-                  </div>
-                </div>
-              )}
+              <label className="flex items-start gap-2.5 p-3 rounded-lg border border-border bg-[#0E0E10] cursor-pointer group">
+                <input
+                  type="checkbox"
+                  checked={deleteConfirmedChecked}
+                  onChange={(e) => setDeleteConfirmedChecked(e.target.checked)}
+                  disabled={deletingAccount}
+                  className="h-4.5 w-4.5 rounded border-border bg-[#111113] text-error focus:ring-error accent-error mt-0.5"
+                />
+                <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors leading-relaxed">
+                  I understand that deleting my profile is permanent and irreversible.
+                </span>
+              </label>
             </div>
 
             <div className="flex flex-col gap-2.5">
               <button
                 onClick={handleDeleteAccount}
-                disabled={deletingAccount || (!isGoogleUser && !deletePassword) || (isGoogleUser && !deleteConfirmedChecked)}
+                disabled={deletingAccount || !deleteConfirmedChecked}
                 className="btn-danger w-full py-2.5 text-xs font-semibold"
               >
                 {deletingAccount ? (
@@ -871,7 +702,6 @@ export default function SettingsClient({
               <button
                 onClick={() => {
                   setShowDeleteModal(false);
-                  setDeletePassword("");
                   setDeleteConfirmedChecked(false);
                 }}
                 disabled={deletingAccount}

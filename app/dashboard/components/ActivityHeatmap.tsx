@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Activity, Calendar, Flame, Target, ChevronLeft, ChevronRight } from "lucide-react";
+import { Activity, Flame, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface Session {
   id: string;
@@ -110,10 +110,6 @@ export default function ActivityHeatmap({
       monthsMap[key].push(date);
     });
 
-    let totalSec = 0;
-    let activeDays = 0;
-    let maxDailySec = 0;
-
     const getDOW = (d: Date) => {
       const day = d.getDay();
       return day === 0 ? 6 : day - 1;
@@ -137,15 +133,6 @@ export default function ActivityHeatmap({
           date.getDate()
         ).padStart(2, "0")}`;
         const dayData = map[dateStr] || { durationSec: 0, sessionsCount: 0 };
-        
-        // Only count stats for dates up to today
-        if (date <= today && dayData.durationSec > 0) {
-          totalSec += dayData.durationSec;
-          activeDays += 1;
-          if (dayData.durationSec > maxDailySec) {
-            maxDailySec = dayData.durationSec;
-          }
-        }
 
         currentColumn.push({
           date,
@@ -285,7 +272,7 @@ export default function ActivityHeatmap({
 
                 {/* Heatmap Grid grouped by month, stretched evenly */}
                 <div className="flex-grow flex items-end justify-between shrink-0 ml-6">
-                  {monthGroups.map((month) => (
+                  {monthGroups.map((month, mIdx) => (
                     <div key={month.key} className="flex flex-col shrink-0">
                       {/* Month Label */}
                       <span className="text-[9.5px] text-zinc-400 font-extrabold mb-2 h-3.5 select-none uppercase tracking-wider block text-left">
@@ -336,19 +323,35 @@ export default function ActivityHeatmap({
                                 year: "numeric"
                               });
 
+                              // Adjust tooltip positioning on edges
+                              const isLastMonth = mIdx === monthGroups.length - 1;
+                              const isFirstMonth = mIdx === 0;
+                              const isLastTwoCols = isLastMonth && colIdx >= month.columns.length - 2;
+                              const isFirstTwoCols = isFirstMonth && colIdx <= 1;
+
+                              let alignmentClasses = "left-1/2 -translate-x-1/2";
+                              let originX = "";
+                              if (isLastTwoCols) {
+                                alignmentClasses = "right-0 translate-x-0";
+                                originX = "-right";
+                              } else if (isFirstTwoCols) {
+                                alignmentClasses = "left-0 translate-x-0";
+                                originX = "-left";
+                              }
+
+                              const tooltipPositionClass = dIndex < 3 
+                                ? `top-full mt-2.5 origin-top${originX} group-hover/cell:opacity-100 group-hover/cell:scale-100` 
+                                : `bottom-full mb-2.5 origin-bottom${originX} group-hover/cell:opacity-100 group-hover/cell:scale-100`;
+
                               return (
                                 <div key={dIndex} className="relative group/cell cursor-crosshair w-[20px] h-[20px]">
                                   <div 
                                     className={`w-full h-full rounded-[4px] transition-all duration-150 transform hover:scale-120 hover:z-20 ${colorClass} ${todayRing}`} 
                                   />
                                   
-                                  {/* Dynamic Tooltip - Below cell for top rows (Mon, Tue, Wed) to prevent top card clipping */}
+                                  {/* Dynamic Tooltip - Adjusted for edge clipping */}
                                   <div 
-                                    className={`absolute left-1/2 -translate-x-1/2 bg-[#17171A]/95 border border-border text-[9.5px] font-bold px-2.5 py-1.5 rounded-xl pointer-events-none opacity-0 scale-95 transition-all duration-150 ease-out whitespace-nowrap z-50 shadow-2xl ${
-                                      dIndex < 3 
-                                        ? "top-full mt-2.5 origin-top group-hover/cell:opacity-100 group-hover/cell:scale-100" 
-                                        : "bottom-full mb-2.5 origin-bottom group-hover/cell:opacity-100 group-hover/cell:scale-100"
-                                    }`}
+                                    className={`absolute ${alignmentClasses} bg-[#17171A]/95 border border-border text-[9.5px] font-bold px-2.5 py-1.5 rounded-xl pointer-events-none opacity-0 scale-95 transition-all duration-150 ease-out whitespace-nowrap z-50 shadow-2xl ${tooltipPositionClass}`}
                                   >
                                     <p className="text-zinc-500 text-[8px] mb-0.5 font-bold uppercase tracking-wider">
                                       {tooltipDate}

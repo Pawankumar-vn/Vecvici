@@ -11,8 +11,6 @@ export default function robots(): MetadataRoute.Robots {
         "/profile",
         "/groups",
         "/leaderboard",
-        "/verify-email",
-        "/reset-password",
       ],
     },
     sitemap: "https://vecvici.vercel.app/sitemap.xml",

@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { user, focusSession, account, streak } from "../db/schema";
+import { focusSession, account, streak } from "../db/schema";
 import { eq, and, gte, sql } from "drizzle-orm";
 import { getStartOfPeriodInUTC } from "../lib/timezone";
 import { ensureGoalAndStreak } from "../lib/user";
@@ -13,12 +13,12 @@ async function runBeforeProfile() {
   // Simulated unoptimized sequential profile queries
   await ensureGoalAndStreak(userId);
   
-  const accounts = await db
+  await db
     .select()
     .from(account)
     .where(eq(account.userId, userId));
     
-  const streakRes = await db
+  await db
     .select()
     .from(streak)
     .where(eq(streak.userId, userId))
@@ -28,10 +28,10 @@ async function runBeforeProfile() {
   const weekStart = getStartOfPeriodInUTC("week", userTimezone);
   const monthStart = getStartOfPeriodInUTC("month", userTimezone);
   
-  const todaySessions = await db.select().from(focusSession).where(and(eq(focusSession.userId, userId), gte(focusSession.completedAt, todayStart)));
-  const weekSessions = await db.select().from(focusSession).where(and(eq(focusSession.userId, userId), gte(focusSession.completedAt, weekStart)));
+  await db.select().from(focusSession).where(and(eq(focusSession.userId, userId), gte(focusSession.completedAt, todayStart)));
+  await db.select().from(focusSession).where(and(eq(focusSession.userId, userId), gte(focusSession.completedAt, weekStart)));
   const monthSessions = await db.select().from(focusSession).where(and(eq(focusSession.userId, userId), gte(focusSession.completedAt, monthStart)));
-  const allSessions = await db.select().from(focusSession).where(eq(focusSession.userId, userId));
+  await db.select().from(focusSession).where(eq(focusSession.userId, userId));
   
   const userMonthlySec = monthSessions.reduce((acc, s) => acc + s.durationSec, 0);
 
@@ -45,7 +45,7 @@ async function runBeforeProfile() {
     .groupBy(focusSession.userId)
     .as("uma");
 
-  const aheadUsers = await db
+  await db
     .select({
       count: sql<number>`count(*)::int`,
     })

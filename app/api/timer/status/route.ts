@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     let body;
     try {
       body = await req.json();
-    } catch (err) {
+    } catch {
       return NextResponse.json({ error: "Invalid or missing JSON payload" }, { status: 400 });
     }
     const { isFocusing } = body;

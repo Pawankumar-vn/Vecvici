@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   Clock,
@@ -66,7 +66,7 @@ export default function GroupDetailClient({ groupId }: GroupDetailClientProps) {
   // Time ticker to update live focus time indicators
   const [, setTicker] = useState(0);
 
-  const fetchGroupDetails = async () => {
+  const fetchGroupDetails = useCallback(async () => {
     try {
       const res = await fetch(`/api/groups/${groupId}`);
       if (!res.ok) {
@@ -85,7 +85,7 @@ export default function GroupDetailClient({ groupId }: GroupDetailClientProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [groupId, router]);
 
   useEffect(() => {
     fetchGroupDetails();
@@ -93,7 +93,7 @@ export default function GroupDetailClient({ groupId }: GroupDetailClientProps) {
     // Poll data every 10 seconds for real-time focus statuses
     const interval = setInterval(fetchGroupDetails, 10000);
     return () => clearInterval(interval);
-  }, [groupId]);
+  }, [fetchGroupDetails]);
 
   // Update time ticks every second to animate live timers
   useEffect(() => {

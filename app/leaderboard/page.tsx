@@ -41,6 +41,7 @@ export default async function LeaderboardPage() {
         name: user.name,
         username: user.username,
         email: user.email,
+        image: user.image,
         monthlySec: sql<number>`coalesce(sum(${focusSession.durationSec}), 0)::int`,
       })
       .from(user)
@@ -69,6 +70,7 @@ export default async function LeaderboardPage() {
       name: session.user.name,
       username: session.user.username || session.user.name,
       email: session.user.email,
+      image: session.user.image || null,
       monthlySec: 0,
     });
   }

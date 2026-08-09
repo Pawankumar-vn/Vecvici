@@ -45,7 +45,7 @@ export async function GET() {
       .as("uma");
 
     // 2. Fetch everything in a single parallel step
-    const [_, metricsRes, streakRes, aheadUsers] = await Promise.all([
+    const [, metricsRes, streakRes, aheadUsers] = await Promise.all([
       ensureGoalAndStreak(userId),
       db
         .select({

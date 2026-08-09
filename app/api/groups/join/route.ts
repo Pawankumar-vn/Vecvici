@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { focusGroup, focusGroupMember } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     let body;
     try {
       body = await req.json();
-    } catch (err) {
+    } catch {
       return NextResponse.json({ error: "Invalid or missing JSON payload" }, { status: 400 });
     }
     const { groupId, inviteCode } = body;
@@ -79,6 +79,27 @@ export async function POST(req: Request) {
         groupId: targetGroup.id,
         message: "Already a member",
       });
+    }
+
+    // Enforce limit: Maximum 3 joined public/external groups (where createdById != userId)
+    if (targetGroup.createdById !== userId) {
+      const userJoinedGroups = await db
+        .select({ id: focusGroupMember.id })
+        .from(focusGroupMember)
+        .innerJoin(focusGroup, eq(focusGroupMember.groupId, focusGroup.id))
+        .where(
+          and(
+            eq(focusGroupMember.userId, userId),
+            ne(focusGroup.createdById, userId)
+          )
+        );
+
+      if (userJoinedGroups.length >= 3) {
+        return NextResponse.json(
+          { error: "Maximum limit reached. You can only join up to 3 public groups." },
+          { status: 400 }
+        );
+      }
     }
 
     // Add membership
