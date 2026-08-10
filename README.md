@@ -1,108 +1,76 @@
-# 🎯 Vecvici
+# Vecvici
 
-> **Refine your focus, Measure execution.** 
+**Live Preview:**  [vecvici.vercel.app](https://vecvici.vercel.app)
 
-Vecvici is a professional, high-performance web workspace designed for deep work. It blends a clean, distraction-free Pomodoro/focus timer with silent peer-to-peer accountability groups, gamified leaderboards, and detailed productivity analytics. 
+**Vecvici** is a **full-stack deep-work and productivity platform** built to help users focus, measure their actual work time, understand their productivity, and maintain consistency.
 
-Built with **Next.js 16**, **Better Auth**, **Drizzle ORM**, and **Supabase PostgreSQL**, Vecvici provides a state-of-the-art framework for maintaining flow state and eliminating distraction.
+It combines a **Pomodoro/Stopwatch timer, productivity analytics, goals, streaks, progress systems, study groups, and leaderboards** into one application.
 
----
+## Why Vecvici?
 
-## ⚡ Core Features
+A normal timer only tells you how long you worked. Vecvici goes further by turning focused work into **measurable and visible progress**.
 
-* ⏱️ **Deep Work Focus Blocks**  
-  An interactive, clean Pomodoro focus timer with customized sessions. Tag sessions by project/label (e.g., Development, Design, Research) to log time with precision.
-* 👥 **Silent Accountability Groups**  
-  Create or join focus rooms alongside peers. See live focus status updates of members in real-time, gaining the motivation of group productivity without the distraction of video calls.
-* 📊 **Interactive Analytics Dashboard**  
-  Track your progress with a suite of visual tools:
-  * **Activity Heatmap:** Visual daily density tracking.
-  * **Month Calendar:** High-level view of focus days.
-  * **Project Distribution:** Pie charts detailing where your hours are spent.
-  * **Summary Charts:** Daily/weekly trends to monitor productivity spikes.
-* 🏆 **Gamified Progress & Leaderboards**  
-  Build and protect focus streaks. Gain rank badges and climb the global leaderboard to make deep work a compounding habit.
-* 🔐 **Secure Auth & Settings Client**  
-  Full authentication flow powered by Better Auth, including secure sign-up, sign-in, email verification, password reset, profile customization, and custom username availability checks.
+The idea is based on behavioral concepts such as **self-monitoring, feedback loops, goal-setting, consistency tracking, and social accountability**.
 
----
+**Focus → Measure → Feedback → Adjust → Repeat**
 
-## 🛠️ Technology Stack
+The goal is not simply to track time, but to help users understand their behavior, see their progress, and maintain more consistent focused work.
 
-* **Framework:** [Next.js 16 (App Router)](https://nextjs.org/) utilizing React Server Components (RSC) and Server Actions for optimal security and performance.
-* **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) with a curated dark-mode glassmorphism theme and custom animations.
-* **Database & ORM:** [Supabase (PostgreSQL)](https://supabase.com/) mapped and managed via [Drizzle ORM](https://orm.drizzle.team/).
-* **Authentication:** [Better Auth](https://www.better-auth.com/) implementing credentials auth, session cookies, password verification, and path interception middleware.
-* **Icons:** [Lucide React](https://lucide.dev/) for cohesive typography and vector iconography.
+## What Problem Does It Solve?
 
----
+People can spend six hours at a computer without knowing how much of that time was actually focused work. Distractions, unnecessary breaks, and context switching can make actual productive time much lower than expected.
 
-## 📂 Project Structure
+Users also commonly struggle with **consistency, motivation, and accountability**, especially when working alone.
 
-The project maintains a flat, src-less directory structure designed for Next.js App Router performance:
+Vecvici turns this subjective experience into measurable data:
 
-```text
-├── actions/             # Next.js Server Actions (e.g., profile changes, goal settings)
-├── app/                 # Page routing, layouts, and backend API endpoints
-├── components/          # Reusable UI components (Timer, Navbar, Dashboard widgets)
-├── db/                  # Database connections and Drizzle schema schemas
-├── docs/                # Developer reference guides and schemas
-├── drizzle/             # Generated database SQL migration scripts
-├── lib/                 # Core utility wrappers (Better Auth client/server configurations)
-├── public/              # Public asset folder (favicon, system static files)
-├── scripts/             # Local helper utilities for seeding database or debugging queries
-├── proxy.ts             # Next.js Edge-safe route gatekeeper and access control
-├── drizzle.config.ts    # Drizzle Kit migration configuration
-└── .env.example         # Blank template for project environment secrets
-```
+* **Self-monitoring** — makes actual focus time visible.
+* **Feedback loops** — analytics show progress and work patterns.
+* **Goal-setting** — provides measurable daily, weekly, and monthly targets.
+* **Consistency tracking** — streaks make repeated effort visible.
+* **Progress feedback** — levels and ranks show accumulated progress.
+* **Social accountability** — study groups let users focus alongside others.
+* **Social comparison** — the leaderboard provides optional competition.
 
----
+So Vecvici is more than a timer — it is a **behavioral feedback system for focused work**.
 
-## 🚀 Getting Started
+## Who Is It For?
 
-### 1. Prerequisites
-Ensure you have [Node.js](https://nodejs.org/) (v20+ recommended) and a running [Supabase PostgreSQL](https://supabase.com/) database.
+Vecvici is designed for **students, developers, freelancers, and professionals** who spend significant time studying, coding, designing, researching, or doing other focused work.
 
-### 2. Configure Environment Variables
-Copy `.env.example` to create your local environment file:
-```bash
-cp .env.example .env
-```
-Populate the variables in your new `.env` file:
-* **DATABASE_URL:** Your Supabase connection string (`postgresql://postgres:...`).
-* **BETTER_AUTH_SECRET:** A random 32-character security key (generated using `openssl rand -base64 32`).
-* **BETTER_AUTH_URL:** Your local hosting URL (`http://localhost:3000`).
-* **NEXT_PUBLIC_APP_URL:** Public application client URL (`http://localhost:3000`).
+It is especially useful for people who want to **measure their actual focus time, understand where their time goes, improve consistency, and work alongside others for accountability**.
 
-### 3. Setup the Database Schema
-Synchronize your Drizzle schemas with your Supabase database:
-```bash
-# Push schema structure directly
-npm run db:push
 
-# Generate migrations (if tracking versions)
-npm run db:generate
+## Key Features
 
-# Execute migrations
-npm run db:migrate
-```
+* **Pomodoro & Stopwatch Timer** — Structured and flexible focus sessions
+* **Productivity Analytics** — Daily, weekly, and monthly focus insights
+* **7-Month Activity Heatmap** — Long-term visual focus history
+* **Project & Focus Categories** — Understand where time is spent
+* **Daily Streaks & Streak Protection** — Track and maintain consistency
+* **Levels & Rank Progression** — Turn accumulated work into visible progress
+* **Public & Private Study Groups** — Focus alongside others without video calls
+* **Live Focusing Indicators** — See when group members are actively focusing
+* **Monthly Leaderboard** — Optional social comparison and competition
+* **Google OAuth Authentication** — Secure account access
+* **Profile & Data Management** — Manage account and personal data
 
-### 4. Seed Seed Data (Optional)
-If you want to view a populated dashboard and see focus logs immediately, run the database seeder:
-```bash
-npx tsx scripts/scratch-seed-sessions.ts
-```
+## Technology Stack
 
-### 5. Run the Application
-Fire up the local Turbopack development server:
-```bash
-npm run dev
-```
-Open **[http://localhost:3000](http://localhost:3000)** in your browser!
+| Technology       | Purpose                                                                                                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Next.js 16**   | A React framework used for both frontend and backend. I chose it so I could build the complete application in one project instead of maintaining a separate frontend and backend.                    |
+| **React 19**     | Used to build the user interface and interactive features like the timer. I chose it because Next.js is built around React and it handles dynamic UI very well.                                      |
+| **TypeScript**   | JavaScript with types. I used it to catch mistakes early and make the code safer and easier to maintain.                                                                                             |
+| **Tailwind CSS** | Used for styling the application. I chose it because I can build a consistent and responsive UI quickly without writing large amounts of CSS.                                                        |
+| **Better Auth**  | Handles Google login, sessions, and user authentication. I chose it over services like Clerk because I wanted authentication to stay inside my own application and database, giving me more control. |
+| **Drizzle ORM**  | Connects the application with PostgreSQL and handles database queries. I chose it over Prisma because it is lightweight, TypeScript-friendly, and gives me more direct control over SQL queries.     |
+| **PostgreSQL**   | Stores users, focus sessions, goals, streaks, groups, and other application data. I chose it because Vecvici has many related data tables, which fit a relational database well.                     |
+| **Lucide React** | Provides the icons used in the interface. I chose it because it is simple, lightweight, and provides a consistent set of icons.                                                                      |
+| **Vercel**       | Hosts the production application. I chose it because it works very well with Next.js and automatically deploys new changes from GitHub.                                                              |
 
----
+## Conclusion
 
-## 🔒 Security Best Practices
-* **No committed secrets:** The `.env` file is excluded from git in `.gitignore`.
-* **Database Access:** Database calls are locked inside Server Components and Server Actions. API tokens never leak to client bundles.
-* **Route Interception:** Route gating is run at the edge level using `proxy.ts`, redirecting unauthenticated traffic instantly before pages render.
+Vecvici combines **focus tracking, behavioral feedback, analytics, consistency, and accountability** into one full-stack productivity platform.
+
+**Vecvici turns deep work from something users simply do into something they can measure, understand, and consistently improve.**
