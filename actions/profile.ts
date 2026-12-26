@@ -11,6 +11,7 @@ import {
   focusGroupMember as focusGroupMemberTable 
 } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -165,16 +166,58 @@ export async function resetAllDataAction() {
   }
 }
 
-// 4. Delete Account (deletes user account immediately using Better Auth API)
+// 1b. Update Profile (name & username)
+export async function updateProfileAction(data: {
+  name: string;
+  username?: string;
+}) {
+  try {
+    const user = await getSessionUser();
+    const cleanName = data.name.trim();
+    if (!cleanName) {
+      return { success: false, error: "Full name is required." };
+    }
+
+    const cleanUsername = data.username?.trim().toLowerCase();
+    if (cleanUsername && cleanUsername !== user.username) {
+      const check = await checkUsernameAvailability(cleanUsername);
+      if (!check.available) {
+        return { success: false, error: check.error || "Username is not available." };
+      }
+    }
+
+    await db
+      .update(userTable)
+      .set({
+        name: cleanName,
+        ...(cleanUsername ? { username: cleanUsername } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(userTable.id, user.id));
+
+    const supabase = await createClient();
+    await supabase.auth.updateUser({
+      data: { full_name: cleanName },
+    });
+
+    revalidatePath("/profile");
+    revalidatePath("/dashboard");
+    revalidatePath("/leaderboard");
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message || "Failed to update profile." };
+  }
+}
+
+// 4. Delete Account (deletes user profile & app data via cascade, then signs out Supabase)
 export async function deleteAccountAction() {
   try {
-    const reqHeaders = await headers();
+    const user = await getSessionUser();
 
-    // Delete user using Better Auth API (will drop user, sessions, accounts, and notes due to cascade)
-    await auth.api.deleteUser({
-      headers: reqHeaders,
-      body: {},
-    });
+    await db.delete(userTable).where(eq(userTable.id, user.id));
+
+    const supabase = await createClient();
+    await supabase.auth.signOut();
 
     return { success: true };
   } catch (error: any) {

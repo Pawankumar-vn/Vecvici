@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { authClient, signOut } from "@/lib/auth-client";
+import { signIn, signOut } from "@/lib/auth-client";
 import { 
   User, Settings, Trash2, Loader2, 
   CheckCircle, AlertCircle, X, ShieldAlert, RotateCcw
@@ -11,7 +11,8 @@ import {
 import { 
   checkUsernameAvailability, 
   deleteAccountAction,
-  resetAllDataAction
+  resetAllDataAction,
+  updateProfileAction
 } from "@/actions/profile";
 
 interface SettingsClientProps {
@@ -67,25 +68,12 @@ export default function SettingsClient({
   const [imageError, setImageError] = useState(false);
 
   const handleChangeGoogleAccount = async () => {
-    if (
-      !window.confirm(
-        "Changing your Google account will disconnect your current Google link and redirect you to Google to select your new account. Please complete the flow to avoid losing access to your profile. Do you want to proceed?"
-      )
-    ) {
-      return;
-    }
-
     setChangingGoogle(true);
     try {
-      // 1. Unlink the current Google account
-      await authClient.unlinkAccount({
-        providerId: "google",
-      });
-
-      // 2. Redirect to Google OAuth to link the new account
-      await authClient.linkSocial({
+      await signIn.social({
         provider: "google",
-        callbackURL: window.location.origin + "/profile",
+        callbackURL: "/profile",
+        prompt: "select_account",
       });
     } catch (err: any) {
       showToast(err.message || "Failed to initiate Google account change.", "error");
@@ -128,14 +116,13 @@ export default function SettingsClient({
     setSavingProfile(true);
 
     try {
-      // Call Better Auth updateUser client function which handles custom additionalFields
-      const { error: updateError } = await authClient.updateUser({
+      const res = await updateProfileAction({
         name: fullName.trim(),
         username: username.trim().toLowerCase() || undefined,
       });
 
-      if (updateError) {
-        throw new Error(updateError.message || "Failed to update profile.");
+      if (!res.success) {
+        throw new Error(res.error || "Failed to update profile.");
       }
 
       showToast("Profile settings saved successfully!", "success");

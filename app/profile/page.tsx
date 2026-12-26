@@ -3,7 +3,6 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { 
-  account as accountTable, 
   streak as streakTable, 
   focusSession as focusSessionTable 
 } from "@/db/schema";
@@ -58,12 +57,8 @@ export default async function ProfilePage() {
     .as("uma");
 
   // Run all database calls concurrently to reduce round-trip latencies
-  const [, accounts, streakRes, sessionStatsRes, aheadUsers] = await Promise.all([
+  const [, streakRes, sessionStatsRes, aheadUsers] = await Promise.all([
     ensureGoalAndStreak(userId),
-    db
-      .select()
-      .from(accountTable)
-      .where(eq(accountTable.userId, userId)),
     db
       .select()
       .from(streakTable)
@@ -94,7 +89,7 @@ export default async function ProfilePage() {
 
   const dbEnd = performance.now();
 
-  const providers = accounts.map((acc) => acc.providerId);
+  const providers = ["google"];
   const userStreak = streakRes[0] || {
     currentStreak: 0,
     longestStreak: 0,

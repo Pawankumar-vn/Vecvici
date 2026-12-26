@@ -1,128 +1,143 @@
-import { betterAuth } from "better-auth";
-import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { createClient } from "@/lib/supabase/server";
 
-// Initialize the Better Auth backend instance
-export const auth = betterAuth({
-  // Configure Better Auth to use Drizzle ORM PostgreSQL adapter
-  database: drizzleAdapter(db, {
-    provider: "pg",
-    schema: {
-      user: schema.user,
-      session: schema.session,
-      account: schema.account,
-      verification: schema.verification,
-    },
-  }),
+export interface AppUser {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  image: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  username: string | null;
+  timezone: string;
+  language: string;
+  marketingEmails: boolean;
+  securityEmails: boolean;
+  isFocusing: boolean;
+  focusingStartedAt: Date | null;
+}
 
-  // Configure OAuth login providers
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID as string,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-    },
-  },
-
-  // Account linking options
-  account: {
-    accountLinking: {
-      enabled: true,
-      allowUnlinkingAll: true,
-    },
-  },
-
-  // User config
-  user: {
-    // Allow users to delete their own account
-    deleteUser: {
-      enabled: true,
-    },
-    additionalFields: {
-      username: { type: "string", required: false },
-      timezone: { type: "string", required: false },
-      language: { type: "string", required: false },
-      marketingEmails: { type: "boolean", required: false },
-      securityEmails: { type: "boolean", required: false },
-    },
-  },
-
-  // Secure session management
+export interface Session {
+  user: AppUser;
   session: {
-    expiresIn: 60 * 60 * 24 * 7, // Sessions expire in 7 days
-    updateAge: 60 * 60 * 24, // Update session activity time once every 24 hours
-    cookieCache: {
-      enabled: true,
-      maxAge: 60 * 5, // 5 minute client-side cache
-    },
-  },
+    id: string;
+    userId: string;
+    expiresAt: Date;
+  };
+}
 
-  // Enhanced cookie security
-  advanced: {
-    useSecureCookies: process.env.NODE_ENV === "production",
-    trustedProxyHeaders: true,
-  },
+async function generateUniqueUsername(name: string): Promise<string> {
+  const baseUsername = (name || "user")
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "") || "user";
 
-  databaseHooks: {
-    user: {
-      create: {
-        before: async (user) => {
-          // Generate a unique username from user.name
-          const baseUsername = (user.name || "user")
-            .toLowerCase()
-            .replace(/[^a-z0-9_]/g, ""); // Remove spaces and unsupported characters
-          
-          let generatedUsername = "";
-          let isUnique = false;
-          let attempts = 0;
-          const maxAttempts = 20;
+  for (let i = 0; i < 20; i++) {
+    const suffix = Math.floor(1000 + Math.random() * 9000);
+    const candidate = `${baseUsername}${suffix}`;
+    const existing = await db
+      .select({ id: schema.user.id })
+      .from(schema.user)
+      .where(eq(schema.user.username, candidate))
+      .limit(1);
 
-          while (!isUnique && attempts < maxAttempts) {
-            const randomSuffix = Math.floor(1000 + Math.random() * 9000); // 4-digit number
-            generatedUsername = `${baseUsername}${randomSuffix}`;
+    if (existing.length === 0) {
+      return candidate;
+    }
+  }
 
-            // Check if username is already taken in user table
-            const existing = await db
-              .select()
-              .from(schema.user)
-              .where(eq(schema.user.username, generatedUsername))
-              .limit(1);
+  return `${baseUsername}${Date.now().toString().slice(-4)}`;
+}
 
-            if (existing.length === 0) {
-              isUnique = true;
-            }
-            attempts++;
-          }
+export async function ensureAppUser(supabaseUser: SupabaseUser): Promise<AppUser> {
+  const existing = await db
+    .select()
+    .from(schema.user)
+    .where(eq(schema.user.id, supabaseUser.id))
+    .limit(1);
 
-          // Fallback if unique username is still not generated
-          if (!isUnique) {
-            generatedUsername = `${baseUsername}${Date.now().toString().slice(-4)}`;
-          }
+  if (existing.length > 0) {
+    return existing[0];
+  }
 
-          return {
-            data: {
-              ...user,
-              username: generatedUsername,
-            },
-          };
-        },
+  const email = supabaseUser.email ?? `${supabaseUser.id}@users.local`;
+  const metadata = supabaseUser.user_metadata ?? {};
+  const displayName =
+    metadata.full_name ||
+    metadata.name ||
+    email.split("@")[0] ||
+    "Focus User";
+  const image = metadata.avatar_url || metadata.picture || null;
+  const now = new Date();
+  const username = await generateUniqueUsername(displayName);
+
+  const inserted = await db
+    .insert(schema.user)
+    .values({
+      id: supabaseUser.id,
+      name: displayName,
+      email,
+      emailVerified: Boolean(supabaseUser.email_confirmed_at),
+      image,
+      username,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoNothing({ target: schema.user.id })
+    .returning();
+
+  if (inserted.length > 0) {
+    return inserted[0];
+  }
+
+  const refetch = await db
+    .select()
+    .from(schema.user)
+    .where(eq(schema.user.id, supabaseUser.id))
+    .limit(1);
+
+  return refetch[0];
+}
+
+export async function getServerSession(): Promise<Session | null> {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user: supabaseUser },
+      error,
+    } = await supabase.auth.getUser();
+
+    if (error || !supabaseUser) {
+      return null;
+    }
+
+    const appUser = await ensureAppUser(supabaseUser);
+    if (!appUser) {
+      return null;
+    }
+
+    return {
+      user: appUser,
+      session: {
+        id: supabaseUser.id,
+        userId: supabaseUser.id,
+        expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 7),
       },
+    };
+  } catch (err) {
+    console.error("getServerSession error:", err);
+    return null;
+  }
+}
+
+// Compatibility wrapper matching the existing server call sites
+export const auth = {
+  api: {
+    getSession: async (_opts?: unknown): Promise<Session | null> => {
+      return getServerSession();
     },
   },
-
-  // Trusted origins for CSRF and origin validation on localhost
-  trustedOrigins: [
-    "http://localhost:3000",
-    "http://localhost:3001",
-    process.env.BETTER_AUTH_URL,
-    process.env.NEXT_PUBLIC_APP_URL,
-  ].filter(Boolean) as string[],
-
-  // Environment secrets
-  secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000"),
-});
-
-// Infer type definitions for server usage
-export type Session = typeof auth.$Infer.Session;
+};
