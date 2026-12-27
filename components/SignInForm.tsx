@@ -6,10 +6,18 @@ import { AlertCircle, Loader2 } from "lucide-react";
 
 interface SignInFormProps {
   callbackUrl: string;
+  initialError?: string;
 }
 
-export default function SignInForm({ callbackUrl }: SignInFormProps) {
-  const [error, setError] = useState<string | null>(null);
+const ERROR_MESSAGES: Record<string, string> = {
+  auth_callback_failed:
+    "Sign-in could not be completed. Please try again and check that Google OAuth is configured in Supabase.",
+};
+
+export default function SignInForm({ callbackUrl, initialError }: SignInFormProps) {
+  const [error, setError] = useState<string | null>(
+    initialError ? ERROR_MESSAGES[initialError] || initialError : null
+  );
   const [loading, setLoading] = useState(false);
 
   const getSafeCallbackUrl = (url: string) => {

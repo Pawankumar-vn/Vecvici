@@ -86,20 +86,30 @@ export async function ensureAppUser(supabaseUser: SupabaseUser): Promise<AppUser
       createdAt: now,
       updatedAt: now,
     })
-    .onConflictDoNothing({ target: schema.user.id })
+    .onConflictDoNothing()
     .returning();
 
   if (inserted.length > 0) {
     return inserted[0];
   }
 
-  const refetch = await db
+  const byId = await db
     .select()
     .from(schema.user)
     .where(eq(schema.user.id, supabaseUser.id))
     .limit(1);
 
-  return refetch[0];
+  if (byId.length > 0) {
+    return byId[0];
+  }
+
+  const byEmail = await db
+    .select()
+    .from(schema.user)
+    .where(eq(schema.user.email, email))
+    .limit(1);
+
+  return byEmail[0];
 }
 
 export async function getServerSession(): Promise<Session | null> {

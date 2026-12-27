@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { focusSession, account, streak } from "../db/schema";
+import { focusSession, streak } from "../db/schema";
 import { eq, and, gte, sql } from "drizzle-orm";
 import { getStartOfPeriodInUTC } from "../lib/timezone";
 import { ensureGoalAndStreak } from "../lib/user";
@@ -13,11 +13,6 @@ async function runBeforeProfile() {
   // Simulated unoptimized sequential profile queries
   await ensureGoalAndStreak(userId);
   
-  await db
-    .select()
-    .from(account)
-    .where(eq(account.userId, userId));
-    
   await db
     .select()
     .from(streak)
@@ -74,10 +69,6 @@ async function runAfterProfile() {
 
   await Promise.all([
     ensureGoalAndStreak(userId),
-    db
-      .select()
-      .from(account)
-      .where(eq(account.userId, userId)),
     db
       .select()
       .from(streak)

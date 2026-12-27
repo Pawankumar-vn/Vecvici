@@ -1,10 +1,10 @@
 import { pgTable, text, timestamp, boolean, integer, index, uniqueIndex } from "drizzle-orm/pg-core";
 
 // ==========================================
-// Better Auth Core Tables
+// Core User Table (synced with Supabase Auth)
 // ==========================================
 
-// User Table: Stores base user authentication information
+// User Table: Stores base user profile & focus preferences
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -20,52 +20,6 @@ export const user = pgTable("user", {
   securityEmails: boolean("security_emails").default(true).notNull(),
   isFocusing: boolean("is_focusing").default(false).notNull(),
   focusingStartedAt: timestamp("focusing_started_at"),
-});
-
-// Session Table: Manages active user sessions
-export const session = pgTable("session", {
-  id: text("id").primaryKey(),
-  expiresAt: timestamp("expires_at").notNull(),
-  token: text("token").notNull().unique(),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
-  ipAddress: text("ip_address"),
-  userAgent: text("user_agent"),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-}, (table) => ({
-  userIdIdx: index("session_user_id_idx").on(table.userId),
-}));
-
-// Account Table: Handles authentication accounts (credentials or social OAuth provider linkings)
-export const account = pgTable("account", {
-  id: text("id").primaryKey(),
-  accountId: text("account_id").notNull(),
-  providerId: text("provider_id").notNull(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  accessToken: text("access_token"),
-  refreshToken: text("refresh_token"),
-  idToken: text("id_token"),
-  accessTokenExpiresAt: timestamp("access_token_expires_at"),
-  refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
-  scope: text("scope"),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
-}, (table) => ({
-  userIdIdx: index("account_user_id_idx").on(table.userId),
-}));
-
-// Verification Table: Required by Better Auth core adapter internally, even if email/password auth is disabled
-export const verification = pgTable("verification", {
-  id: text("id").primaryKey(),
-  identifier: text("identifier").notNull(),
-  value: text("value").notNull(),
-  expiresAt: timestamp("expires_at").notNull(),
-  createdAt: timestamp("created_at"),
-  updatedAt: timestamp("updated_at"),
 });
 
 // ==========================================
@@ -98,6 +52,7 @@ export const focusSession = pgTable("focus_session", {
   completedAt: timestamp("completed_at").defaultNow().notNull(),
 }, (table) => ({
   userIdIdx: index("focus_session_user_id_idx").on(table.userId),
+  labelIdIdx: index("focus_session_label_id_idx").on(table.labelId),
   userCompletedIdx: index("focus_session_user_completed_idx").on(table.userId, table.completedAt),
   completedAtIdx: index("focus_session_completed_at_idx").on(table.completedAt),
 }));
