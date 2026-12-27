@@ -63,7 +63,7 @@ It is especially useful for people who want to **measure their actual focus time
 | **React 19**     | Used to build the user interface and interactive features like the timer. I chose it because Next.js is built around React and it handles dynamic UI very well.                                      |
 | **TypeScript**   | JavaScript with types. I used it to catch mistakes early and make the code safer and easier to maintain.                                                                                             |
 | **Tailwind CSS** | Used for styling the application. I chose it because I can build a consistent and responsive UI quickly without writing large amounts of CSS.                                                        |
-| **Better Auth**  | Handles Google login, sessions, and user authentication. I chose it over services like Clerk because I wanted authentication to stay inside my own application and database, giving me more control. |
+| **Supabase Auth** | Handles Google OAuth login and session management with secure cookie-based SSR authentication (`@supabase/ssr`). |
 | **Drizzle ORM**  | Connects the application with PostgreSQL and handles database queries. I chose it over Prisma because it is lightweight, TypeScript-friendly, and gives me more direct control over SQL queries.     |
 | **PostgreSQL**   | Stores users, focus sessions, goals, streaks, groups, and other application data. I chose it because Vecvici has many related data tables, which fit a relational database well.                     |
 | **Lucide React** | Provides the icons used in the interface. I chose it because it is simple, lightweight, and provides a consistent set of icons.                                                                      |
